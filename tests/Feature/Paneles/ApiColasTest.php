@@ -140,6 +140,20 @@ class ApiColasTest extends PruebaTurnos
         $this->postJson("/panel/api/colas/consulta-medica-urgencias/turnos/{$turno->id_turno}/cancelar", ['observaciones' => 'otro'])->assertStatus(404);
     }
 
+    public function test_consultorio_triage_pone_primero_a_los_de_prioridad(): void
+    {
+        $normal = $this->crearTurno(['motivo' => 'urgencias', 'estado' => 'asignado', 'prioridad_especial' => false, 'hora_atendido' => '08:00:00']);
+        $sinDato = $this->crearTurno(['motivo' => 'urgencias', 'estado' => 'asignado', 'hora_atendido' => '08:05:00']);
+        $prioritario = $this->crearTurno(['motivo' => 'urgencias', 'estado' => 'asignado', 'prioridad_especial' => true, 'hora_atendido' => '09:00:00']);
+
+        $r = $this->getJson('/panel/api/colas/consultorio-urgencias/turnos')->assertOk();
+
+        $this->assertSame([$prioritario->id_turno, $normal->id_turno, $sinDato->id_turno], array_column($r->json('data'), 'id'));
+        $this->assertSame([true, false, false], array_column($r->json('data'), 'prioridad_especial'));
+        // Los demás paneles no usan este campo.
+        $this->assertNull($this->getJson('/panel/api/colas/oncologia/turnos')->json('data.0.prioridad_especial'));
+    }
+
     public function test_consultorio_urgencias_llama_y_rechaza_consultorio_de_otra_area(): void
     {
         $bueno = $this->crearConsultorio('urgencias');

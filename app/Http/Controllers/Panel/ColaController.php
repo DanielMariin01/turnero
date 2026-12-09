@@ -54,7 +54,12 @@ class ColaController extends Controller
     public function turnos(string $panel): JsonResponse
     {
         $def = $this->definicion($panel);
-        $consulta = ($def['cola'])(Turno::query())->with($def['con'])->orderBy($def['orden']);
+        $consulta = ($def['cola'])(Turno::query())->with($def['con']);
+        // Con prioridad especial, los turnos prioritarios van primero y dentro de cada grupo se respeta el orden normal.
+        if ($def['prioridad_especial']) {
+            $consulta->orderByDesc('prioridad_especial');
+        }
+        $consulta->orderBy($def['orden']);
 
         $turnos = $consulta->get()->map(fn (Turno $t) => [
             'id' => $t->id_turno,
@@ -66,6 +71,7 @@ class ColaController extends Controller
             'contrato' => $def['urgencias'] ? $t->contrato_nombre : null,
             'triage' => $def['urgencias'] ? $t->nivel_triage : null,
             'prioridad' => $def['urgencias'] ? null : $t->prioridad_texto,
+            'prioridad_especial' => $def['prioridad_especial'] ? (bool) $t->prioridad_especial : null,
             'estado' => $t->{$def['estado']},
             'admisiones' => $def['urgencias'] ? $t->estado_admisiones : null,
             'ventanilla' => $t->modulo?->nombre,
@@ -181,7 +187,7 @@ class ColaController extends Controller
                 'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
         ];
 
-        $base = ['mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+        $base = ['prioridad_especial' => false, 'mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
 
         return match ($panel) {
             'urgencias' => array_merge($base, [
@@ -213,7 +219,7 @@ class ColaController extends Controller
             ]),
             'consultorio-urgencias' => array_merge($base, [
                 'titulo' => 'Consultorio · Triage', 'subtitulo' => 'Pacientes asignados a consultorio de triage', 'icono' => 'local_hospital',
-                'urgencias' => true, 'sondeo' => 5, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'con' => ['paciente', 'consultorio'],
+                'urgencias' => true, 'sondeo' => 5, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'prioridad_especial' => true, 'con' => ['paciente', 'consultorio'],
                 'cola' => fn ($q) => ColasDeTurnos::consultorioUrgencias($q),
                 'acciones' => ['llamar' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['asignado'],
                     'campo' => ['nombre' => 'fk_consultorio', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'urgencias'],

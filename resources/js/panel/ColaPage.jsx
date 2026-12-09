@@ -129,7 +129,7 @@ export default function ColaPage({ panel }) {
                     {visibles.map((t) => {
                         const estado = ESTADOS[t.estado] ?? { texto: t.estado ?? '-', tono: 'gris', icono: 'help', borde: 'border-gray-300' };
                         return (
-                            <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
+                            <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${t.prioridad_especial ? 'border-red-600' : estado.borde}`}>
                                 <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
                                     {def.mostrar_turno && <div className="text-submenu font-semibold text-gray-400">Turno</div>}
                                     {def.mostrar_turno && <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>}
@@ -152,6 +152,11 @@ export default function ColaPage({ panel }) {
                                     {t.triage != null && (
                                         <Etiqueta tono={TRIAGE[Number(t.triage)] ?? 'gris'} icono="monitor_heart">
                                             Triage {t.triage}
+                                        </Etiqueta>
+                                    )}
+                                    {t.prioridad_especial && (
+                                        <Etiqueta tono="rojo" icono="priority_high">
+                                            Prioridad
                                         </Etiqueta>
                                     )}
                                     {t.prioridad && (
