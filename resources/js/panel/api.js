@@ -5,15 +5,17 @@ function tokenCsrf() {
 }
 
 export async function api(url, { method = 'GET', body } = {}) {
+    // Con FormData (subida de archivos) el navegador pone solo el Content-Type.
+    const esArchivo = typeof FormData !== 'undefined' && body instanceof FormData;
     const respuesta = await fetch(url, {
         method,
         credentials: 'same-origin',
         headers: {
             Accept: 'application/json',
-            'Content-Type': 'application/json',
+            ...(esArchivo ? {} : { 'Content-Type': 'application/json' }),
             'X-XSRF-TOKEN': tokenCsrf(),
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: body ? (esArchivo ? body : JSON.stringify(body)) : undefined,
     });
 
     // Sesión vencida: de vuelta al login.
@@ -37,6 +39,12 @@ export function mensajeDeError(resultado) {
     const d = resultado?.datos;
     if (d?.errors) return Object.values(d.errors).flat()[0];
     return d?.message || 'No se pudo completar la acción.';
+}
+
+/** Errores por campo de una respuesta 422: { campo: 'mensaje' }. */
+export function erroresDeCampos(resultado) {
+    const e = resultado?.datos?.errors ?? {};
+    return Object.fromEntries(Object.entries(e).map(([k, v]) => [k.replace(/\.\d+$/, ''), v[0]]));
 }
 
 export async function cerrarSesion() {

@@ -16,6 +16,12 @@ const MENU = [
     { id: 'consultorio-urgencias', texto: 'Consultorio triage', icono: 'local_hospital' },
     { id: 'oncologia', texto: 'Oncología', icono: 'vaccines' },
     { id: 'pedir-cita', texto: 'Pedir cita', icono: 'edit_calendar' },
+    { id: 'historial', texto: 'Historial', icono: 'history', grupo: 'Administración' },
+    { id: 'reportes', texto: 'Reportes', icono: 'assessment', grupo: 'Administración' },
+    { id: 'usuarios', texto: 'Usuarios', icono: 'group', grupo: 'Administración' },
+    { id: 'modulos', texto: 'Módulos', icono: 'storefront', grupo: 'Administración' },
+    { id: 'consultorios', texto: 'Consultorios', icono: 'meeting_room', grupo: 'Administración' },
+    { id: 'videos', texto: 'Videos institucionales', corto: 'Videos', icono: 'movie', grupo: 'Administración' },
 ];
 
 const inicial = (nombre) => (nombre || '?').trim().charAt(0).toUpperCase();
@@ -69,20 +75,28 @@ export default function PanelLayout({ sesion }) {
                     )}
                 </div>
 
-                <nav className={`min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden py-4 ${abierto ? 'px-4' : 'px-2'}`}>
-                    {items.map((i) => (
-                        <NavLink
-                            key={i.id}
-                            to={`/panel/${i.id}`}
-                            title={i.texto}
-                            onClick={() => setAbierto(false)}
-                            className={({ isActive }) =>
-                                `flex items-center gap-3 rounded-lg py-2.5 text-white transition-colors ${isActive ? 'bg-secundario-600' : 'hover:bg-primario-600'} ${abierto ? 'px-3' : 'justify-center'}`
-                            }
-                        >
-                            <Icono nombre={i.icono} tamano={22} className="flex-shrink-0" />
-                            {abierto && <span className="whitespace-nowrap text-menu font-medium">{i.texto}</span>}
-                        </NavLink>
+                <nav className={`panel-sin-barra min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden py-4 ${abierto ? 'px-4' : 'px-2'}`}>
+                    {items.map((i, n) => (
+                        <div key={i.id}>
+                            {i.grupo && items[n - 1]?.grupo !== i.grupo && (
+                                abierto ? (
+                                    <div className="px-3 pb-1 pt-4 text-submenu font-bold uppercase tracking-wide text-primario-300">{i.grupo}</div>
+                                ) : (
+                                    <div className="mx-2 my-3 border-t border-primario-700" />
+                                )
+                            )}
+                            <NavLink
+                                to={`/panel/${i.id}`}
+                                title={i.texto}
+                                onClick={() => setAbierto(false)}
+                                className={({ isActive }) =>
+                                    `flex items-center gap-3 rounded-lg py-2.5 text-white transition-colors ${isActive ? 'bg-secundario-600' : 'hover:bg-primario-600'} ${abierto ? 'px-3' : 'justify-center'}`
+                                }
+                            >
+                                <Icono nombre={i.icono} tamano={22} className="flex-shrink-0" />
+                                {abierto && <span className="whitespace-nowrap text-menu font-medium">{i.texto}</span>}
+                            </NavLink>
+                        </div>
                     ))}
                 </nav>
 

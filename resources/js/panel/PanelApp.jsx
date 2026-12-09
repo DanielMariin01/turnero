@@ -4,14 +4,22 @@ import './panel.css';
 import { api } from './api';
 import ColaPage from './ColaPage';
 import ConsultaExternaPage from './ConsultaExternaPage';
+import CrudPage from './CrudPage';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
+import TurnosAdminPage from './TurnosAdminPage';
+import VideosPage from './VideosPage';
 import { AvisosProveedor, Cargador } from './ui';
 
 const PAGINAS = {
     'consulta-externa': ConsultaExternaPage,
     medico: MedicoPage,
+    videos: VideosPage,
 };
+
+// Catálogos administrativos (una sola pantalla) e historial/reportes (otra).
+const CATALOGOS = ['usuarios', 'modulos', 'consultorios'];
+const TURNOS_ADMIN = ['historial', 'reportes'];
 
 /** Panel del personal (React). Se monta en /panel/* y comparte la sesión del login de /admin. */
 export default function PanelApp() {
@@ -37,7 +45,10 @@ export default function PanelApp() {
                         <Route index element={<Navigate to={`/panel/${sesion.paneles[0].id}`} replace />} />
                         {sesion.paneles.map((p) => {
                             const Pagina = PAGINAS[p.id];
-                            return <Route key={p.id} path={p.id} element={Pagina ? <Pagina /> : <ColaPage key={p.id} panel={p.id} />} />;
+                            return <Route key={p.id} path={p.id} element={
+                                        Pagina ? <Pagina /> : CATALOGOS.includes(p.id) ? <CrudPage key={p.id} recurso={p.id} /> : TURNOS_ADMIN.includes(p.id) ? <TurnosAdminPage key={p.id} panel={p.id} /> : <ColaPage key={p.id} panel={p.id} />
+                                    }
+                                />;
                         })}
                         <Route path="*" element={<Navigate to="/panel" replace />} />
                     </Route>

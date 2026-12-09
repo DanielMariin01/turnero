@@ -32,7 +32,7 @@ export function AvisosProveedor({ children }) {
     return (
         <AvisosContexto.Provider value={avisar}>
             {children}
-            <div className="fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
+            <div className="fixed bottom-20 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 desk:bottom-4" aria-live="polite">
                 {avisos.map((a) => (
                     <div key={a.id} className={`flex items-start gap-2 rounded-cabecera border-l-4 px-4 py-3 text-cuerpo shadow-submenu ${AVISO[a.tipo].clase}`}>
                         <Icono nombre={AVISO[a.tipo].icono} tamano={20} />
@@ -103,10 +103,10 @@ export function Boton({ tono = 'primario', pequeno = false, icono, children, cla
 }
 
 /* ───────────── Modal ───────────── */
-export function Modal({ titulo, icono, children, onCerrar }) {
+export function Modal({ titulo, icono, children, onCerrar, ancho = 'desk:max-w-md' }) {
     return (
         <div className="panel-fondo-modal fixed inset-0 z-40 flex items-end justify-center bg-black/50 desk:items-center desk:p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-            <div role="dialog" aria-modal="true" aria-label={titulo} className="panel-hoja flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-submenu desk:max-h-full desk:max-w-md desk:rounded-cabecera desk:pb-0">
+            <div role="dialog" aria-modal="true" aria-label={titulo} className={`panel-hoja flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-submenu desk:max-h-full ${ancho} desk:rounded-cabecera desk:pb-0`}>
                 <div className="mx-auto mt-2 h-1.5 w-12 flex-shrink-0 rounded-full bg-gray-300 desk:hidden" aria-hidden="true" />
                 <div className="flex items-center gap-2 bg-primario px-5 py-3 text-white desk:mt-0">
                     {icono && <Icono nombre={icono} />}
