@@ -159,10 +159,12 @@ export default function ColaPage({ panel }) {
                                             {t.prioridad}
                                         </Etiqueta>
                                     )}
-                                    <Etiqueta tono={estado.tono} icono={estado.icono}>
-                                        {estado.texto}
-                                    </Etiqueta>
-                                    {t.admisiones && def.estado_campo !== 'estado_admisiones' && (
+                                    {def.mostrar_estado && (
+                                        <Etiqueta tono={estado.tono} icono={estado.icono}>
+                                            {estado.texto}
+                                        </Etiqueta>
+                                    )}
+                                    {def.mostrar_estado && t.admisiones && def.estado_campo !== 'estado_admisiones' && (
                                         <Etiqueta tono="gris" icono="badge">
                                             Admisiones: {t.admisiones}
                                         </Etiqueta>

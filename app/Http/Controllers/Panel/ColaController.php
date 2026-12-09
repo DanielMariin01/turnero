@@ -81,6 +81,7 @@ class ColaController extends Controller
                 'subtitulo' => $def['subtitulo'],
                 'icono' => $def['icono'],
                 'mostrar_turno' => $def['mostrar_turno'],
+                'mostrar_estado' => $def['mostrar_estado'],
                 'sondeo' => $def['sondeo'],
                 'etiqueta_hora' => $def['etiqueta_hora'],
                 'estado_campo' => $def['estado'],
@@ -180,7 +181,7 @@ class ColaController extends Controller
                 'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
         ];
 
-        $base = ['mostrar_turno' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+        $base = ['mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
 
         return match ($panel) {
             'urgencias' => array_merge($base, [
@@ -199,7 +200,7 @@ class ColaController extends Controller
                 ],
             ]),
             'consulta-medica-urgencias' => array_merge($base, [
-                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false,
+                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false, 'mostrar_estado' => false,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
