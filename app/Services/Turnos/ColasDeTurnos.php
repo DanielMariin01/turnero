@@ -10,6 +10,29 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ColasDeTurnos
 {
+    /** Contratos de consulta médica prepagada (los demás van a la cola de consulta médica de urgencias). */
+    public const CONTRATOS_PREPAGADA = [
+        '37209',
+        'CPJ-01',
+        'IPS-006',
+        'IPS-007',
+        'IPS-008',
+        '46217',
+        '37086',
+        'AXA002',
+        'AXA003',
+        'P13001',
+        'SOAT002',
+        'IPS-BMI',
+        'IPS-MBI-2',
+        'IPS-MBI-3',
+        'EMP028',
+        'MEDSOAT',
+        'COLM-01',
+        'ECO001',
+        'PARTICULARES',
+    ];
+
     /** Consulta externa: turnos de hoy en espera, llamados o por facturar. */
     public static function consultaExterna(Builder $consulta): Builder
     {
@@ -26,5 +49,61 @@ class ColasDeTurnos
             ->hoy()
             ->where('estado', 'asignado')
             ->where('motivo', '!=', 'urgencias');
+    }
+
+    /** Urgencias, admisiones: turnos de urgencias (desde ayer) pendientes o ya llamados por admisiones. */
+    public static function urgenciasAdmisiones(Builder $consulta): Builder
+    {
+        return $consulta
+            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
+            ->whereIn('estado_admisiones', ['pendiente', 'llamado'])
+            ->where('motivo', 'urgencias');
+    }
+
+    /** Consulta médica de urgencias (contratos que NO son prepagados). */
+    public static function consultaMedicaUrgencias(Builder $consulta): Builder
+    {
+        return $consulta
+            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
+            ->where('estado_consulta_medica', 'pendiente')
+            ->where('motivo', 'urgencias')
+            ->whereNotIn('contrato_nit', self::CONTRATOS_PREPAGADA);
+    }
+
+    /** Consulta médica prepagada (solo los contratos prepagados). */
+    public static function consultaMedicaPrepagada(Builder $consulta): Builder
+    {
+        return $consulta
+            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
+            ->where('estado_consulta_medica', 'pendiente')
+            ->where('motivo', 'urgencias')
+            ->whereIn('contrato_nit', self::CONTRATOS_PREPAGADA);
+    }
+
+    /** Consultorio de urgencias: pacientes asignados a un consultorio. */
+    public static function consultorioUrgencias(Builder $consulta): Builder
+    {
+        return $consulta
+            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
+            ->where('estado', 'asignado')
+            ->where('motivo', 'urgencias');
+    }
+
+    /** Oncología (quimioterapia): turnos de hoy en espera o llamados. */
+    public static function oncologia(Builder $consulta): Builder
+    {
+        return $consulta
+            ->hoy()
+            ->whereIn('estado', ['en_espera', 'llamado'])
+            ->where('motivo', 'oncologia');
+    }
+
+    /** Pedir cita (admisiones de oncología): turnos de hoy en espera o llamados. */
+    public static function pedirCita(Builder $consulta): Builder
+    {
+        return $consulta
+            ->hoy()
+            ->whereIn('estado', ['en_espera', 'llamado'])
+            ->where('motivo', 'Pedir Cita');
     }
 }

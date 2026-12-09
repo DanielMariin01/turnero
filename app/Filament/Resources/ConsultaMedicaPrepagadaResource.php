@@ -4,6 +4,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ConsultaMedicaPrepagadaResource\Pages;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurnoUrgencias;
 use App\Models\Consultorio;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -23,35 +25,11 @@ class ConsultaMedicaPrepagadaResource extends Resource
 
     // IMPORTANTE: esta lista debe coincidir exactamente con la misma constante
     // en ConsultaMedicaUrgenciasResource.php (ahí se EXCLUYEN estos mismos códigos)
-    const CONTRATOS_PREPAGADA = [
-        '37209',
-        'CPJ-01',
-        'IPS-006',
-        'IPS-007',
-        'IPS-008',
-        '46217',
-        '37086',
-        'AXA002',
-        'AXA003',
-        'P13001',
-        'SOAT002',
-        'IPS-BMI',
-        'IPS-MBI-2',
-        'IPS-MBI-3',
-        'EMP028',
-        'MEDSOAT',
-        'COLM-01',
-        'ECO001',
-        'PARTICULARES',
-    ];
+    const CONTRATOS_PREPAGADA = ColasDeTurnos::CONTRATOS_PREPAGADA;
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
-            ->where('estado_consulta_medica', 'pendiente')
-            ->where('motivo', 'urgencias')
-            ->whereIn('contrato_nit', self::CONTRATOS_PREPAGADA)
+        return ColasDeTurnos::consultaMedicaPrepagada(parent::getEloquentQuery())
             ->with(['paciente', 'consultorio', 'consultorioConsulta']);
     }
 
@@ -147,21 +125,7 @@ class ConsultaMedicaPrepagadaResource extends Resource
                             ->required(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado_consulta_medica' => 'atendido',
-                            'fk_consultorio_consulta' => $data['fk_consultorio_consulta'],
-                            'llamado_en' => now(),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-                        $record->refresh();
-
-                        if ($record->estado_admisiones === 'atendido') {
-                            $record->update([
-                                'estado' => 'atendido',
-                                'hora_finalizacion' => now()->format('H:i:s'),
-                            ]);
-                        }
-
+                        app(GestionTurnoUrgencias::class)->llamarConsultaMedica($record, (int) $data['fk_consultorio_consulta'], true);
                         Notification::make()
                             ->title('Paciente llamado')
                             ->body("Turno {$record->numero_turno} procesado correctamente")
@@ -186,20 +150,11 @@ class ConsultaMedicaPrepagadaResource extends Resource
                             ->noSearchResultsMessage('No se encontraron resultados.')
                             ->required()
                             ->searchable()
-                            ->options([
-                                'turno_doble' => 'Turno doble',
-                                'no_atiende_llamado' => 'No atiende al llamado',
-                                'otro' => 'Otro motivo',
-                            ])
+                            ->options(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA)
                             ->columnSpanFull(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'no_atendido',
-                            'estado_consulta_medica' => 'atendido',
-                            'observaciones' => $data['observaciones'],
-                        ]);
-
+                        app(GestionTurnoUrgencias::class)->cancelarConsultaMedica($record, $data['observaciones']);
                         Notification::make()
                             ->title('Turno cancelado')
                             ->body("El turno {$record->numero_turno} fue marcado como no atendido.")

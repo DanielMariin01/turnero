@@ -5,6 +5,8 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\OncologiaResource\Pages;
 use App\Filament\Resources\OncologiaResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -40,10 +42,7 @@ class OncologiaResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         // Combina ambos: solo turnos de hoy y estado 'en_espera'
-        return parent::getEloquentQuery()
-            ->hoy() // tu scope para turnos de hoy
-            ->whereIn('estado', ['en_espera', 'llamado'])
-            ->where('motivo', 'oncologia')
+        return ColasDeTurnos::oncologia(parent::getEloquentQuery())
             ->with(['paciente', 'modulo', 'consultorio']);
     }
 
@@ -139,16 +138,9 @@ class OncologiaResource extends Resource
                             ->required()
                             ->placeholder('Seleccione un módulo'),
                     ])
-                    ->before(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'llamado',
-                            'hora_llamado' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-                        Notification::make()->title('Turno llamado')->success()->send();
-                    })
                     ->action(function (Turno $record, array $data) {
-                        $record->update(['fk_modulo' => $data['fk_modulo']]);
+                        app(GestionTurno::class)->llamarEnEspera($record, (int) $data['fk_modulo']);
+                        Notification::make()->title('Turno llamado')->success()->send();
                         Notification::make()
                             ->title('Paciente Llamado')
                             ->body("Turno asignado correctamente")
@@ -173,9 +165,7 @@ class OncologiaResource extends Resource
 
                     //->requiresConfirmation()
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'llamado_en' => now(),
-                        ]);
+                        app(GestionTurno::class)->volverALlamar($record);
                     }),
 
                 /* ================================
@@ -191,11 +181,7 @@ class OncologiaResource extends Resource
                     ->modalDescription('¿Está seguro de finalizar la atención?')
                     ->modalSubmitActionLabel('Guardar')
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'atendido',
-                            //'hora' => now()->format('H:i:s'),
-                            'hora_finalizacion' => now()->format('H:i:s'),
-                        ]);
+                        app(GestionTurno::class)->finalizarAtencion($record);
 
                         Notification::make()
                             ->title('Turno atendido')

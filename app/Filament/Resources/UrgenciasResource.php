@@ -5,6 +5,9 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UrgenciasResource\Pages;
 use App\Filament\Resources\UrgenciasResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurno;
+use App\Services\Turnos\GestionTurnoUrgencias;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -28,10 +31,7 @@ class UrgenciasResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
-            ->whereIn('estado_admisiones', ['pendiente', 'llamado'])
-            ->where('motivo', 'urgencias')
+        return ColasDeTurnos::urgenciasAdmisiones(parent::getEloquentQuery())
             ->with(['paciente', 'consultorio', 'modulo']);
     }
 
@@ -137,13 +137,7 @@ class UrgenciasResource extends Resource
                             ->required(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado_admisiones' => 'llamado',
-                            'fk_modulo' => $data['fk_modulo'],
-                            'hora_llamado' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-
+                        app(GestionTurnoUrgencias::class)->llamarAdmisiones($record, (int) $data['fk_modulo']);
                         Notification::make()
                             ->title('Paciente llamado a Admisiones')
                             ->body("Turno {$record->numero_turno} llamado correctamente")
@@ -164,23 +158,7 @@ class UrgenciasResource extends Resource
                     ->modalHeading('Enviar a Consulta Médica')
                     ->modalDescription('¿Confirmas que ya terminaste el proceso administrativo de este paciente?')
                     ->action(function (Turno $record) {
-                        $updates = ['estado_admisiones' => 'atendido'];
-
-                        if ($record->estado_consulta_medica === null) {
-                            $updates['estado_consulta_medica'] = 'pendiente';
-                            $updates['hora_ingreso_consulta_medica'] = now()->format('H:i:s');   // ⬅️ agregar
-                        }
-
-                        $record->update($updates);
-                        $record->refresh();
-
-                        if ($record->estado_consulta_medica === 'atendido') {
-                            $record->update([
-                                'estado' => 'atendido',
-                                'hora_finalizacion' => now()->format('H:i:s'),
-                            ]);
-                        }
-
+                        app(GestionTurnoUrgencias::class)->finalizarAdmisiones($record);
                         Notification::make()
                             ->title('Paciente enviado a Consulta Médica')
                             ->body("Turno {$record->numero_turno} procesado correctamente")
@@ -199,9 +177,7 @@ class UrgenciasResource extends Resource
                     ->color('warning')
                     ->visible(fn(Turno $record): bool => $record->estado_admisiones === 'llamado')
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'llamado_en' => now(),
-                        ]);
+                        app(GestionTurno::class)->volverALlamar($record);
                     }),
                 /* ================================
                  | CANCELAR TURNO
@@ -222,20 +198,11 @@ class UrgenciasResource extends Resource
                             ->noSearchResultsMessage('No se encontraron resultados.')
                             ->required()
                             ->searchable()
-                            ->options([
-                                'turno_doble' => 'Turno doble',
-                                'no_atiende_llamado' => 'No atiende al llamado',
-                                'otro' => 'Otro motivo',
-                            ])
+                            ->options(GestionTurnoUrgencias::MOTIVOS_CANCELACION_ADMISIONES)
                             ->columnSpanFull(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'no_atendido',
-                            'estado_admisiones' => 'atendido',
-                            'observaciones' => $data['observaciones'],
-                        ]);
-
+                        app(GestionTurnoUrgencias::class)->cancelarAdmisiones($record, $data['observaciones']);
                         Notification::make()
                             ->title('Turno cancelado')
                             ->body("El turno {$record->numero_turno} fue marcado como no atendido.")

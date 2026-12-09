@@ -5,6 +5,8 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ConsultorioUrgenciasResource\Pages;
 use App\Filament\Resources\ConsultorioUrgenciasResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurnoUrgencias;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -27,10 +29,7 @@ class ConsultorioUrgenciasResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
-            ->where('estado', 'asignado')
-            ->where('motivo', 'urgencias')
+        return ColasDeTurnos::consultorioUrgencias(parent::getEloquentQuery())
             ->with(['paciente', 'consultorio']);
     }
     public static function canCreate(): bool
@@ -126,13 +125,7 @@ class ConsultorioUrgenciasResource extends Resource
                             ->required(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'llamado_medico',
-                            'hora_llamado_medico' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                            'fk_consultorio' => $data['fk_consultorio'],
-                        ]);
-
+                        app(GestionTurnoUrgencias::class)->llamarDesdeConsultorio($record, (int) $data['fk_consultorio']);
                         Notification::make()
                             ->title('Turno llamado')
                             ->body("Se llamó al turno {$record->numero_turno}")

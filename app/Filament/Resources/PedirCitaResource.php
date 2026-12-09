@@ -5,6 +5,8 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\PedirCitaResource\Pages;
 use App\Filament\Resources\PedirCitaResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -30,10 +32,7 @@ class PedirCitaResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->hoy()
-            ->whereIn('estado', ['en_espera', 'llamado'])
-            ->where('motivo', 'Pedir Cita')
+        return ColasDeTurnos::pedirCita(parent::getEloquentQuery())
             ->with(['paciente', 'modulo']);
     }
 
@@ -160,16 +159,9 @@ class PedirCitaResource extends Resource
                             ->required()
                             ->placeholder('Seleccione un módulo'),
                     ])
-                    ->before(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'llamado',
-                            'hora_llamado' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-                        Notification::make()->title('Turno llamado')->success()->send();
-                    })
                     ->action(function (Turno $record, array $data) {
-                        $record->update(['fk_modulo' => $data['fk_modulo']]);
+                        app(GestionTurno::class)->llamarEnEspera($record, (int) $data['fk_modulo']);
+                        Notification::make()->title('Turno llamado')->success()->send();
                         Notification::make()
                             ->title('Paciente Llamado')
                             ->body("Turno asignado correctamente")
@@ -194,9 +186,7 @@ class PedirCitaResource extends Resource
 
                     //->requiresConfirmation()
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'llamado_en' => now(),
-                        ]);
+                        app(GestionTurno::class)->volverALlamar($record);
                     }),
 
 
@@ -219,33 +209,11 @@ class PedirCitaResource extends Resource
                             ->noSearchResultsMessage('No se encontraron resultados.')
                             ->required()
                             ->searchable()
-                            ->options([
-                                'laboratorios' => 'Laboratorios',
-                                'imagenes' => 'Imagenes',
-                                'Consulta_Externa' => 'Consulta Externa',
-                                'no_atiende_llamado_facturar' => 'No atiende llamado para facturar',
-                                'no_atiende_llamado_historia' => 'No atiende llamado para historia clínica',
-                                'no_atiende_llamado' => 'No Atiende Al Llamado',
-                                'con_cita_posterior' => 'Con cita posterior',
-                                'error_de_agendamiento' => 'Error de agendamiento',
-                                'turno_doble' => 'Turno doble',
-                                'perdio_cita' => 'Perdió cita',
-                                'sin_autorizacion ' => 'Sin autorizacion',
-                                'procedimiento_no_QX' => 'Procedimiento no QX',
-                                'paciente_erroneo' => 'Paciente erróneo',
-                                'Cirugia' => 'Cirugía',
-                                'Informacion' => 'Información',
-                                'otro' => 'Otro motivo',
-                            ])
+                            ->options(GestionTurno::MOTIVOS_CANCELACION_PEDIR_CITA)
                             ->columnSpanFull(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'no_atendido',
-                            'observaciones' => $data['observaciones'],
-                            //'hora' => now()->format('H:i:s'),
-                        ]);
-
+                        app(GestionTurno::class)->cancelar($record, $data['observaciones']);
                         Notification::make()
                             ->title('Turno cancelado')
                             ->body("El turno {$record->numero_turno} fue marcado como no atendido.")
@@ -267,11 +235,7 @@ class PedirCitaResource extends Resource
                     ->modalDescription('¿Está seguro de finalizar la atención?')
                     ->modalSubmitActionLabel('Guardar')
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'atendido',
-                            //'hora' => now()->format('H:i:s'),
-                            'hora_finalizacion' => now()->format('H:i:s'),
-                        ]);
+                        app(GestionTurno::class)->finalizarAtencion($record);
 
                         Notification::make()
                             ->title('Turno atendido')
