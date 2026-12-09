@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
 import { useSondeo } from './hooks';
-import { Boton, Buscador, Dato, EncabezadoPagina, Icono, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
+import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Icono, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 const URL = '/panel/api/medico';
 
@@ -73,7 +73,7 @@ export default function MedicoPage() {
             </div>
 
             {visibles.length === 0 ? (
-                <SinTurnos texto={cargando ? 'Cargando pacientes…' : 'No hay pacientes asignados'} />
+                cargando ? <Cargador texto="Cargando pacientes…" /> : <SinTurnos texto="No hay pacientes asignados" />
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 desk:grid-cols-3">
                     {visibles.map((t) => (

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
 import { useSondeo } from './hooks';
-import { Boton, Buscador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
+import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 // Qué hace cada botón. "campo" indica qué lista pide el formulario del botón.
 const ACCIONES = {
@@ -143,14 +143,14 @@ export default function ConsultaExternaPage() {
             </div>
 
             {visibles.length === 0 ? (
-                <SinTurnos texto={cargando ? 'Cargando turnos…' : 'No hay turnos en la cola'} />
+                cargando ? <Cargador texto="Cargando turnos…" /> : <SinTurnos texto="No hay turnos en la cola" />
             ) : (
                 <div className="space-y-3">
                     {visibles.map((t) => {
                         const estado = ESTADOS[t.estado] ?? { texto: t.estado, tono: 'gris', icono: 'help', borde: 'border-gray-300' };
                         return (
                             <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
-                                <div className="w-24 flex-shrink-0 text-center">
+                                <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
                                     <div className="text-submenu font-semibold text-gray-400">Turno</div>
                                     <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
                                     <div className="mt-0.5 text-submenu text-gray-500">{formatoHora(t.hora)}</div>

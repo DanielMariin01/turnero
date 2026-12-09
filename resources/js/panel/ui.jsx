@@ -106,7 +106,7 @@ export function Boton({ tono = 'primario', pequeno = false, icono, children, cla
 export function Modal({ titulo, icono, children, onCerrar }) {
     return (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-            <div role="dialog" aria-modal="true" aria-label={titulo} className="w-full max-w-md overflow-hidden rounded-cabecera bg-white shadow-submenu">
+            <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-cabecera bg-white shadow-submenu">
                 <div className="flex items-center gap-2 bg-primario px-5 py-3 text-white">
                     {icono && <Icono nombre={icono} />}
                     <h2 className="flex-1 text-menu font-bold">{titulo}</h2>
@@ -114,7 +114,7 @@ export function Modal({ titulo, icono, children, onCerrar }) {
                         <Icono nombre="close" />
                     </button>
                 </div>
-                <div className="p-5">{children}</div>
+                <div className="overflow-y-auto p-4 sm:p-5">{children}</div>
             </div>
         </div>
     );
@@ -163,8 +163,8 @@ export function Buscador({ valor, onCambio, placeholder }) {
 export function EncabezadoPagina({ icono, titulo, subtitulo, actualizado, cargando, onRecargar, children }) {
     return (
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-cabecera bg-primario-claro text-primario">
+            <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-cabecera bg-primario-claro text-primario">
                     <Icono nombre={icono} tamano={28} />
                 </span>
                 <div>
@@ -173,7 +173,7 @@ export function EncabezadoPagina({ icono, titulo, subtitulo, actualizado, cargan
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
                 {children}
                 <button
                     type="button"
@@ -185,6 +185,19 @@ export function EncabezadoPagina({ icono, titulo, subtitulo, actualizado, cargan
                     {actualizado ? `Actualizado ${actualizado}` : 'Actualizar'}
                 </button>
             </div>
+        </div>
+    );
+}
+
+/** Cargador animado (latido de electrocardiograma, el mismo de AuroraQ). `pantalla` lo centra en toda la ventana. */
+export function Cargador({ texto = 'Cargando…', pantalla = false }) {
+    return (
+        <div role="status" aria-live="polite" translate="no" className={`flex flex-col items-center justify-center gap-3 ${pantalla ? 'min-h-screen bg-gray-50' : 'py-14'}`}>
+            <svg viewBox="0 0 150 73" width="150" height="73" className="max-w-[60vw]" aria-hidden="true">
+                <polyline points="0,45.486 38.514,45.486 44.595,33.324 50.676,45.486 57.771,45.486 62.838,55.622 71.959,9 80.067,63.729 84.122,45.486 97.297,45.486 103.379,40.419 110.473,45.486 150,45.486" fill="none" stroke="#e1e4f1" strokeWidth="3" strokeMiterlimit="10" />
+                <polyline pathLength="100" className="panel-latido" points="0,45.486 38.514,45.486 44.595,33.324 50.676,45.486 57.771,45.486 62.838,55.622 71.959,9 80.067,63.729 84.122,45.486 97.297,45.486 103.379,40.419 110.473,45.486 150,45.486" fill="none" stroke="#00A09B" strokeWidth="3" strokeMiterlimit="10" />
+            </svg>
+            <p className="text-submenu font-semibold text-primario">{texto}</p>
         </div>
     );
 }

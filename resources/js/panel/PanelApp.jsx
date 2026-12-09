@@ -6,7 +6,7 @@ import ColaPage from './ColaPage';
 import ConsultaExternaPage from './ConsultaExternaPage';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
-import { AvisosProveedor } from './ui';
+import { AvisosProveedor, Cargador } from './ui';
 
 const PAGINAS = {
     'consulta-externa': ConsultaExternaPage,
@@ -23,7 +23,7 @@ export default function PanelApp() {
     }, []);
 
     if (error) return <p className="p-8 font-asap text-red-600">No se pudo cargar el panel. Recarga la página.</p>;
-    if (!sesion) return <p className="p-8 font-asap text-gray-500">Cargando…</p>;
+    if (!sesion) return <Cargador pantalla />;
 
     if (sesion.paneles.length === 0) {
         return <p className="p-8 font-asap text-tinta">Tu usuario no tiene paneles habilitados en esta versión. Usa el panel de administración.</p>;

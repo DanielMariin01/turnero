@@ -50,14 +50,14 @@ export default function TurnoPage() {
 
   return (
 
-    <div className="bg-white p-10 rounded-3xl shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-10 border-4 border-color-200 w-full max-w-6xl">
+    <div className="bg-white p-5 sm:p-10 rounded-3xl shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-10 border-4 border-color-200 w-full max-w-6xl">
 
       {/* 🟦 Columna izquierda - Número de turno */}
       <div className="flex-1 text-center lg:text-left">
-        <h1 className="text-5xl font-extrabold text-color-800 mb-6">
+        <h1 className="text-3xl sm:text-5xl font-extrabold text-color-800 mb-6">
           ¡Tu turno es!
         </h1>
-        <h2 className="text-9xl font-extrabold text-color-700 mb-6  drop-shadow-lg">
+        <h2 className="text-7xl sm:text-9xl font-extrabold text-color-700 mb-6  drop-shadow-lg">
           {turno.numero_turno}
         </h2>
 

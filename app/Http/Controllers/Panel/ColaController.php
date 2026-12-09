@@ -31,7 +31,7 @@ class ColaController extends Controller
         'urgencias' => 'Urgencias (admisiones)',
         'consulta-medica-urgencias' => 'Consulta médica urgencias',
         'consulta-medica-prepagada' => 'Consulta médica prepagada',
-        'consultorio-urgencias' => 'Consultorio urgencias',
+        'consultorio-urgencias' => 'Consultorio triage',
         'oncologia' => 'Oncología',
         'pedir-cita' => 'Pedir cita',
     ];
@@ -198,7 +198,7 @@ class ColaController extends Controller
                 ],
             ]),
             'consulta-medica-urgencias' => array_merge($base, [
-                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'stethoscope',
+                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind',
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
@@ -210,7 +210,7 @@ class ColaController extends Controller
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),
             ]),
             'consultorio-urgencias' => array_merge($base, [
-                'titulo' => 'Consultorio · Urgencias', 'subtitulo' => 'Pacientes asignados a consultorio de urgencias', 'icono' => 'local_hospital',
+                'titulo' => 'Consultorio · Triage', 'subtitulo' => 'Pacientes asignados a consultorio de triage', 'icono' => 'local_hospital',
                 'urgencias' => true, 'sondeo' => 5, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'con' => ['paciente', 'consultorio'],
                 'cola' => fn ($q) => ColasDeTurnos::consultorioUrgencias($q),
                 'acciones' => ['llamar' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['asignado'],

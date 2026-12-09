@@ -64,7 +64,7 @@ export default function Formulario() {
 
 
   return (
-    <div className="max-w-6xl mx-auto bg-white shadow-lg rounded-2xl p-10">
+    <div className="max-w-6xl mx-auto bg-white shadow-lg rounded-2xl p-5 sm:p-10">
       <h2 className="text-3xl font-bold mb-8 text-center text-color-700">
         Formulario de ingreso
       </h2>
@@ -75,7 +75,7 @@ export default function Formulario() {
         {/* ---------------------- COLUMNA IZQUIERDA: FORMULARIO ---------------------- */}
         <div>
           {/* Tipo de documento */}
-          <label className="block text-2xl font-semibold mb-3 text-gray-800">
+          <label className="block text-xl sm:text-2xl font-semibold mb-3 text-gray-800">
             Seleccione su tipo de documento
           </label>
           <select
@@ -83,7 +83,7 @@ export default function Formulario() {
             onChange={(e) =>
               setPaciente({ ...paciente, tipo_documento: e.target.value })
             }
-            className="border border-gray-400 rounded-2xl p-5 w-full text-xl mb-8"
+            className="border border-gray-400 rounded-2xl p-4 sm:p-5 w-full text-xl mb-8"
           >
             <option value="">Seleccione...</option>
             <option value="CC">Cédula de ciudadanía</option>
@@ -94,13 +94,13 @@ export default function Formulario() {
           </select>
 
           {/* Número documento */}
-          <label className="block text-2xl font-semibold mb-3 text-gray-800">
+          <label className="block text-xl sm:text-2xl font-semibold mb-3 text-gray-800">
             Número de documento
           </label>
 
           <input
             type="text"
-            className="border border-gray-400 rounded-2xl p-5 w-full text-xl mb-8"
+            className="border border-gray-400 rounded-2xl p-4 sm:p-5 w-full text-xl mb-8"
             value={paciente.numero_documento}
             onChange={(e) => {
               const valor = e.target.value;
@@ -112,11 +112,11 @@ export default function Formulario() {
           />
 
           {/* Botón */}
-          <div className="flex gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
             <button
               type="button"
               onClick={handleBuscar}
-              className="bg-color-600 text-white px-10 py-5 rounded-2xl hover:bg-color-700 w-full text-2xl font-bold"
+              className="bg-color-600 text-white px-4 py-4 sm:px-10 sm:py-5 rounded-2xl hover:bg-color-700 w-full text-xl sm:text-2xl font-bold"
             >
               Ingresar
             </button>
@@ -124,7 +124,7 @@ export default function Formulario() {
             <button
               type="button"
               onClick={() => navigate("/registro")}
-              className="bg-sky-500 text-white px-10 py-5 rounded-2xl hover:bg-gray-600 w-full text-2xl font-bold"
+              className="bg-sky-500 text-white px-4 py-4 sm:px-10 sm:py-5 rounded-2xl hover:bg-gray-600 w-full text-xl sm:text-2xl font-bold"
             >
               Registrarse
             </button>

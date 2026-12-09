@@ -11,9 +11,9 @@ const MENU = [
     { id: 'consulta-externa', texto: 'Turnos consulta externa', icono: 'event_note' },
     { id: 'medico', texto: 'Médico', icono: 'medical_services' },
     { id: 'urgencias', texto: 'Urgencias (admisiones)', icono: 'emergency' },
-    { id: 'consulta-medica-urgencias', texto: 'Consulta médica urgencias', icono: 'stethoscope' },
+    { id: 'consulta-medica-urgencias', texto: 'Consulta médica urgencias', icono: 'assignment_ind' },
     { id: 'consulta-medica-prepagada', texto: 'Consulta médica prepagada', icono: 'health_and_safety' },
-    { id: 'consultorio-urgencias', texto: 'Consultorio urgencias', icono: 'local_hospital' },
+    { id: 'consultorio-urgencias', texto: 'Consultorio triage', icono: 'local_hospital' },
     { id: 'oncologia', texto: 'Oncología', icono: 'vaccines' },
     { id: 'pedir-cita', texto: 'Pedir cita', icono: 'edit_calendar' },
 ];
@@ -54,7 +54,7 @@ export default function PanelLayout({ sesion }) {
             {/* Menú lateral: carril de íconos (cerrado) o con etiquetas (abierto) */}
             <aside
                 aria-label="Menú principal"
-                className={`fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64' : 'w-16'}`}
+                className={`fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64 max-w-[85vw]' : 'w-0 sm:w-16'}`}
             >
                 <div className="relative flex h-20 flex-shrink-0 items-center justify-center border-b border-primario-700">
                     {abierto && (
@@ -94,14 +94,14 @@ export default function PanelLayout({ sesion }) {
             </aside>
 
             {/* Contenido (deja espacio al carril de íconos) */}
-            <div className="pl-16">
+            <div className="sm:pl-16">
                 <header className="sticky top-0 z-20 border-b border-gray-100 bg-white shadow-cabecera">
-                    <div className="mx-auto flex h-20 max-w-portal items-center justify-between px-4 desk:px-10">
-                        <div className="flex items-center gap-4">
+                    <div className="mx-auto flex h-16 max-w-portal items-center justify-between gap-2 px-3 sm:h-20 sm:px-4 desk:px-10">
+                        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                             <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="text-gray-500 transition-colors hover:text-primario">
                                 <Icono nombre="menu" tamano={28} />
                             </button>
-                            <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-14 w-auto" />
+                            <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto min-w-0 object-contain sm:h-14" />
                         </div>
 
                         <div ref={zonaUsuario} className="relative">
@@ -123,7 +123,7 @@ export default function PanelLayout({ sesion }) {
                     </div>
                 </header>
 
-                <main className="mx-auto max-w-portal px-4 py-6 desk:px-10">
+                <main className="mx-auto max-w-portal px-3 py-4 sm:px-4 sm:py-6 desk:px-10">
                     <Outlet />
                 </main>
             </div>

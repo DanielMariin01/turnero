@@ -12,3 +12,13 @@
 }
 @keyframes panel-girar { to { transform: rotate(360deg); } }
 .panel-girando { animation: panel-girar 0.9s linear infinite; }
+
+/* Cargador del panel: electrocardiograma que se dibuja (animación del cargador de AuroraQ). */
+@keyframes panel-latido {
+    0% { stroke-dashoffset: 100; opacity: 1; }
+    55% { stroke-dashoffset: 0; opacity: 1; }
+    80% { stroke-dashoffset: 0; opacity: 0; }
+    100% { stroke-dashoffset: 100; opacity: 0; }
+}
+.panel-latido { stroke-dasharray: 100; animation: panel-latido 2.5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .panel-latido { animation: none; stroke-dashoffset: 0; } }

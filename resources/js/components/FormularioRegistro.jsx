@@ -417,7 +417,7 @@ export default function FormularioRegistro() {
             <button
               key={num}
               onClick={() => onClickTecla(num)}
-              className="bg-gray-700 text-white p-2 rounded-lg text-lg font-bold hover:bg-gray-600 w-16 h-12 transition-all active:scale-95"
+              className="bg-gray-700 text-white p-2 rounded-lg text-lg font-bold hover:bg-gray-600 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {num}
             </button>
@@ -430,7 +430,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -443,7 +443,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -454,7 +454,7 @@ export default function FormularioRegistro() {
         <div className="flex justify-center gap-1.5 mb-2">
           <button
             onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-20 h-12 text-sm transition-all active:scale-95"
+            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-xs sm:text-sm transition-all active:scale-95"
           >
             ← DEL
           </button>
@@ -463,7 +463,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -471,7 +471,7 @@ export default function FormularioRegistro() {
 
           <button
             onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-20 h-12 text-sm transition-all active:scale-95"
+            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-xs sm:text-sm transition-all active:scale-95"
           >
             DEL →
           </button>
@@ -547,7 +547,7 @@ export default function FormularioRegistro() {
           )}
 
           {/* CAMPOS EN HORIZONTAL */}
-          <div className="grid grid-cols-2 gap-4 mb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
             <input
               type="text"
               name="nombre"
@@ -597,7 +597,7 @@ export default function FormularioRegistro() {
           </div>
 
           {/* BOTONES DE ACCIÓN */}
-          <div className="flex gap-4 mt-5">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-5">
             <button
               className="bg-green-600 text-white px-6 py-3 rounded-lg w-full text-lg font-bold hover:bg-green-700 transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2"
               onClick={handleGuardar}

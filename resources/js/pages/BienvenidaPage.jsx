@@ -67,9 +67,9 @@ export default function BienvenidaPage() {
   }
   return (
 
-    <div className="min-h-screen  from-blue-50 to-blue-100 flex flex-col items-center justify-center p-10">
+    <div className="min-h-screen  from-blue-50 to-blue-100 flex flex-col items-center justify-center p-4 sm:p-10">
       <div className="bg-color-50 p-6 rounded-2xl shadow-lg text-center mt-6 mb-6">
-        <h1 className="text-5xl font-extrabold text-color-700 mb-4 text-center animate-fade-in">
+        <h1 className="text-3xl sm:text-5xl font-extrabold text-color-700 mb-4 text-center animate-fade-in">
           Bienvenido{" "}
           <span className="text-color-900">
             {formatearNombre(paciente.nombre)} {formatearNombre(paciente.apellido)}!
@@ -77,14 +77,14 @@ export default function BienvenidaPage() {
         </h1>
 
 
-        <h2 className="text-4xl font-extrabold text-color-900 mb-4">
+        <h2 className="text-2xl sm:text-4xl font-extrabold text-color-900 mb-4">
           Toque una opción para continuar
         </h2>
         <p className="text-lg text-gray-700">
           Solo elige una de las opciones que ves a continuación
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-4 gap-8 justify-items-center">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 justify-items-center">
        
        
         <Tarjeta
