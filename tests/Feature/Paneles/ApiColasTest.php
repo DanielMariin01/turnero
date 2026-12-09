@@ -64,7 +64,7 @@ class ApiColasTest extends PruebaTurnos
     public function test_consulta_medica_urgencias_oculta_el_estado(): void
     {
         $this->assertFalse($this->getJson('/panel/api/colas/consulta-medica-urgencias/turnos')->json('definicion.mostrar_estado'));
-        $this->assertTrue($this->getJson('/panel/api/colas/consulta-medica-prepagada/turnos')->json('definicion.mostrar_estado'));
+        $this->assertFalse($this->getJson('/panel/api/colas/consulta-medica-prepagada/turnos')->json('definicion.mostrar_estado'));
     }
 
     public function test_oncologia_lista_y_llama(): void

@@ -105,9 +105,10 @@ export function Boton({ tono = 'primario', pequeno = false, icono, children, cla
 /* ───────────── Modal ───────────── */
 export function Modal({ titulo, icono, children, onCerrar }) {
     return (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-            <div role="dialog" aria-modal="true" aria-label={titulo} className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-cabecera bg-white shadow-submenu">
-                <div className="flex items-center gap-2 bg-primario px-5 py-3 text-white">
+        <div className="panel-fondo-modal fixed inset-0 z-40 flex items-end justify-center bg-black/50 desk:items-center desk:p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
+            <div role="dialog" aria-modal="true" aria-label={titulo} className="panel-hoja flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white pb-[env(safe-area-inset-bottom)] shadow-submenu desk:max-h-full desk:max-w-md desk:rounded-cabecera desk:pb-0">
+                <div className="mx-auto mt-2 h-1.5 w-12 flex-shrink-0 rounded-full bg-gray-300 desk:hidden" aria-hidden="true" />
+                <div className="flex items-center gap-2 bg-primario px-5 py-3 text-white desk:mt-0">
                     {icono && <Icono nombre={icono} />}
                     <h2 className="flex-1 text-menu font-bold">{titulo}</h2>
                     <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-full p-1 transition-colors hover:bg-white/20">

@@ -206,7 +206,7 @@ class ColaController extends Controller
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
             ]),
             'consulta-medica-prepagada' => array_merge($base, [
-                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false,
+                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false, 'mostrar_estado' => false,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),

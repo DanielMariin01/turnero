@@ -22,3 +22,15 @@
 }
 .panel-latido { stroke-dasharray: 100; animation: panel-latido 2.5s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .panel-latido { animation: none; stroke-dashoffset: 0; } }
+
+/* Formularios del panel como "bottom sheet" en móvil y tablet (menos de 959px): suben desde abajo. */
+@keyframes panel-subir { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes panel-aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 958px) {
+    .panel-hoja { animation: panel-subir 0.28s ease-out; }
+    .panel-fondo-modal { animation: panel-aparecer 0.2s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .panel-hoja, .panel-fondo-modal { animation: none; } }
+
+.panel-sin-barra { scrollbar-width: none; }
+.panel-sin-barra::-webkit-scrollbar { display: none; }

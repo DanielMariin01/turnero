@@ -8,11 +8,11 @@ import { Icono } from './ui';
  * Cada panel nuevo se agrega aquí con su ícono (los permisos los define la API: /panel/api/yo).
  */
 const MENU = [
-    { id: 'consulta-externa', texto: 'Turnos consulta externa', icono: 'event_note' },
+    { id: 'consulta-externa', texto: 'Turnos consulta externa', corto: 'Consulta externa', icono: 'event_note' },
     { id: 'medico', texto: 'Médico', icono: 'medical_services' },
-    { id: 'urgencias', texto: 'Urgencias (admisiones)', icono: 'emergency' },
-    { id: 'consulta-medica-urgencias', texto: 'Consulta médica urgencias', icono: 'assignment_ind' },
-    { id: 'consulta-medica-prepagada', texto: 'Consulta médica prepagada', icono: 'health_and_safety' },
+    { id: 'urgencias', texto: 'Urgencias (admisiones)', corto: 'Urgencias', icono: 'emergency' },
+    { id: 'consulta-medica-urgencias', texto: 'Consulta médica urgencias', corto: 'Médica urgencias', icono: 'assignment_ind' },
+    { id: 'consulta-medica-prepagada', texto: 'Consulta médica prepagada', corto: 'Médica prepagada', icono: 'health_and_safety' },
     { id: 'consultorio-urgencias', texto: 'Consultorio triage', icono: 'local_hospital' },
     { id: 'oncologia', texto: 'Oncología', icono: 'vaccines' },
     { id: 'pedir-cita', texto: 'Pedir cita', icono: 'edit_calendar' },
@@ -54,7 +54,7 @@ export default function PanelLayout({ sesion }) {
             {/* Menú lateral: carril de íconos (cerrado) o con etiquetas (abierto) */}
             <aside
                 aria-label="Menú principal"
-                className={`fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64 max-w-[85vw]' : 'w-0 sm:w-16'}`}
+                className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden desk:flex bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64' : 'w-16'}`}
             >
                 <div className="relative flex h-20 flex-shrink-0 items-center justify-center border-b border-primario-700">
                     {abierto && (
@@ -94,11 +94,11 @@ export default function PanelLayout({ sesion }) {
             </aside>
 
             {/* Contenido (deja espacio al carril de íconos) */}
-            <div className="sm:pl-16">
+            <div className="desk:pl-16">
                 <header className="sticky top-0 z-20 border-b border-gray-100 bg-white shadow-cabecera">
                     <div className="mx-auto flex h-16 max-w-portal items-center justify-between gap-2 px-3 sm:h-20 sm:px-4 desk:px-10">
                         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                            <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="text-gray-500 transition-colors hover:text-primario">
+                            <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="hidden text-gray-500 desk:block transition-colors hover:text-primario">
                                 <Icono nombre="menu" tamano={28} />
                             </button>
                             <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto min-w-0 object-contain sm:h-14" />
@@ -123,10 +123,29 @@ export default function PanelLayout({ sesion }) {
                     </div>
                 </header>
 
-                <main className="mx-auto max-w-portal px-3 py-4 sm:px-4 sm:py-6 desk:px-10">
+                <main className="mx-auto max-w-portal px-3 py-4 pb-24 sm:px-4 sm:py-6 sm:pb-24 desk:px-10 desk:pb-6">
                     <Outlet />
                 </main>
             </div>
+
+            {/* Barra de pestañas (móvil y tablet): reemplaza al menú lateral */}
+            <nav aria-label="Menú principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-primario-700 bg-primario-800 pb-[env(safe-area-inset-bottom)] shadow-submenu desk:hidden">
+                <ul className="panel-sin-barra flex overflow-x-auto">
+                    {items.map((i) => (
+                        <li key={i.id} className="min-w-[84px] flex-1">
+                            <NavLink
+                                to={`/panel/${i.id}`}
+                                className={({ isActive }) =>
+                                    `flex flex-col items-center gap-0.5 border-t-4 px-2 pb-2 pt-1.5 text-center text-white transition-colors ${isActive ? 'border-secundario bg-secundario-600' : 'border-transparent hover:bg-primario-600'}`
+                                }
+                            >
+                                <Icono nombre={i.icono} tamano={24} />
+                                <span className="text-[11px] font-medium leading-tight">{i.corto ?? i.texto}</span>
+                            </NavLink>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
         </div>
     );
 }
