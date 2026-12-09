@@ -45,6 +45,7 @@ class ConsultaExternaController extends Controller
 
         $turnos = $consulta->orderBy('hora')->get()->map(fn (Turno $t) => [
             'id' => $t->id_turno,
+            'turno' => $t->numero_turno,
             'fecha' => (string) $t->fecha,
             'hora' => $t->hora,
             'documento' => $t->paciente?->numero_documento,

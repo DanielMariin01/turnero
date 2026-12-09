@@ -33,6 +33,7 @@ class MedicoController extends Controller
 
         $turnos = $consulta->orderBy('hora')->get()->map(fn (Turno $t) => [
             'id' => $t->id_turno,
+            'turno' => $t->numero_turno,
             'paciente' => $t->paciente ? trim($t->paciente->nombre . ' ' . $t->paciente->apellido) : '-',
             'consultorio' => $t->consultorio?->nombre,
             'fk_consultorio' => $t->fk_consultorio,

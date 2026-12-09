@@ -31,6 +31,8 @@ Route::get('/video-institucional/{id}', [\App\Http\Controllers\Api\VideoInstituc
 
 // API del panel de turnos para el personal (React). Usa la sesión del login y el token CSRF; siempre responde JSON.
 Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson::class, 'auth'])->group(function () {
+    Route::get('/yo', \App\Http\Controllers\Panel\SesionController::class);
+
     Route::get('/consulta-externa/turnos', [\App\Http\Controllers\Panel\ConsultaExternaController::class, 'turnos']);
     Route::get('/consulta-externa/catalogos', [\App\Http\Controllers\Panel\ConsultaExternaController::class, 'catalogos']);
     Route::post('/consulta-externa/turnos/{id}/{accion}', [\App\Http\Controllers\Panel\ConsultaExternaController::class, 'accion'])->whereNumber('id');

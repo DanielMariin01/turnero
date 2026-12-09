@@ -1,0 +1,4 @@
+/* Fuente Asap del panel del personal (archivos en public/fonts/asap). */
+@font-face { font-family: 'Asap'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/asap/asap-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Asap'; font-weight: 600; font-style: normal; font-display: swap; src: url('/fonts/asap/asap-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Asap'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/asap/asap-latin-700-normal.woff2') format('woff2'); }

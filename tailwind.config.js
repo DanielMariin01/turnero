@@ -8,7 +8,26 @@ export default {
   ],
   theme: {
   extend: {
+      // ── Diseño del panel del personal (ver .claude/skills/diseno-turnero) ──
+      fontFamily: { asap: ['Asap', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontSize: {
+        cuerpo: ['14px', '20px'],
+        menu: ['15px', '16px'],
+        submenu: ['12px', '16px'],
+        topbar: ['12px', '16px'],
+      },
+      maxWidth: { portal: '1260px' },
+      screens: { desk: '959px' },
+      borderRadius: { cabecera: '5px' },
+      boxShadow: {
+        cabecera: '0 2px 4px 0 rgba(0, 0, 0, 0.09)',
+        submenu: '0 2px 4px 2px rgba(0, 0, 0, 0.09)',
+      },
       colors: {
+        primario: { DEFAULT: '#5B6BB1', claro: '#EEF0F9' },
+        secundario: { DEFAULT: '#00A09B', claro: '#E6F7F7' },
+        acento: { DEFAULT: '#587EAC', claro: '#EAF1F8' },
+        tinta: '#3E4043',
         color: { // 👈 Nombre de tu paleta
           '50': '#E0F7F7',
           '100': '#B3EAEA',

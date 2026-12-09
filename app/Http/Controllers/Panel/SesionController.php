@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Filament\Resources\ConsultaExternaResource;
+use App\Filament\Resources\MedicoResource;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+
+/** Quién es el usuario y a qué paneles nuevos puede entrar (mismos permisos que Filament). */
+class SesionController extends Controller
+{
+    public function __invoke(): JsonResponse
+    {
+        $paneles = array_values(array_filter([
+            ConsultaExternaResource::canViewAny() ? ['id' => 'consulta-externa', 'nombre' => 'Consulta externa'] : null,
+            MedicoResource::canViewAny() ? ['id' => 'medico', 'nombre' => 'Médico'] : null,
+        ]));
+
+        return response()->json([
+            'nombre' => auth()->user()->name,
+            'paneles' => $paneles,
+        ]);
+    }
+}

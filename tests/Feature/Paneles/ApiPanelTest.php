@@ -47,6 +47,21 @@ class ApiPanelTest extends PruebaTurnos
         $this->getJson('/panel/api/medico/turnos')->assertOk();
     }
 
+    public function test_yo_devuelve_el_nombre_y_los_paneles_permitidos(): void
+    {
+        $this->getJson('/panel/api/yo')->assertOk()
+            ->assertJsonPath('nombre', 'Admin Prueba')
+            ->assertJsonPath('paneles.0.id', 'consulta-externa')
+            ->assertJsonPath('paneles.1.id', 'medico');
+
+        $this->actingAs($this->usuarioConRol('medico'));
+        $r = $this->getJson('/panel/api/yo')->assertOk();
+        $this->assertSame(['medico'], array_column($r->json('paneles'), 'id'));
+
+        $this->actingAs($this->usuarioConRol('admisiones_urgencias'));
+        $this->getJson('/panel/api/yo')->assertOk()->assertJsonPath('paneles', []);
+    }
+
     public function test_lista_de_consulta_externa_con_acciones_disponibles(): void
     {
         $enEspera = $this->crearTurno(['estado' => 'en_espera']);

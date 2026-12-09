@@ -1,8 +1,11 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import "../css/app.css";
 import AppRouter from "./router";
 import PantallaTurnos from "./components/PantallaTurnos";
+
+// Panel del personal (se carga aparte: el kiosco no descarga nada de esto)
+const PanelApp = lazy(() => import("./panel/PanelApp"));
 
 // Componente principal
 function App() {
@@ -14,9 +17,17 @@ function App() {
 }
 
 // Renderiza la aplicación en el div con id="root"
+const esPanel = window.location.pathname.startsWith("/panel");
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    {esPanel ? (
+      <Suspense fallback={null}>
+        <PanelApp />
+      </Suspense>
+    ) : (
+      <App />
+    )}
   
 
   </React.StrictMode>
