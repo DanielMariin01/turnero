@@ -45,3 +45,31 @@ Estás AUTORIZADO a hacer consultas de SOLO LECTURA para entender datos y estruc
 ## Reglas de negocio del ingreso (pendiente de completar con lo que descubras)
 - Régimen, tipo de afiliado y cobertura NO se dejan fijos: dependen del contrato.
 - Cobertura siempre = COBERTURA 1.
+
+## Diseño visual (obligatorio en toda interfaz nueva o modificada)
+Detalle completo en la skill `.claude/skills/diseno-turnero/SKILL.md`. Es el mismo sistema del Portal Corporativo.
+
+### Paleta de colores
+| Índice | Fondo   | Título  | Botón         |
+|--------|---------|---------|---------------|
+| 0      | #EEF0F9 | #5B6BB1 | bg-primario   |
+| 1      | #E6F7F7 | #00A09B | bg-secundario |
+| 2      | #EAF1F8 | #587EAC | bg-acento     |
+| 3      | #FFF8EC | #D97706 | bg-amber-600  |
+| 4      | #F0FDF4 | #16A34A | bg-green-600  |
+
+### Tipografía
+- Familia sans: Asap, y después las fuentes sans por defecto de Tailwind.
+- Tamaños: `text-cuerpo` 14px/20px · `text-menu` 15px/16px · `text-submenu` 12px/16px · `text-topbar` 12px/16px.
+
+### Layout
+- `max-w-portal`: 1260px. Breakpoint `desk`: 959px.
+
+### Bordes y sombras
+- `rounded-cabecera`: 5px.
+- `shadow-cabecera`: `0 2px 4px 0 rgba(0,0,0,.09)`.
+- `shadow-submenu`: `0 2px 4px 2px rgba(0,0,0,.09)`.
+
+## Inicio de sesión
+- El ingreso es solo con número de documento (`users.cedula`), sin contraseña; entra si existe y está activo. Diseño copiado del Portal Corporativo.
+- Las migraciones de usuarios/auditoría (`area`, correo opcional, `auditoria_llamados`) NO se ejecutan contra el MySQL de producción sin autorización expresa.

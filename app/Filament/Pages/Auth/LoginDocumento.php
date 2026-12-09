@@ -2,38 +2,76 @@
 
 namespace App\Filament\Pages\Auth;
 
-use Filament\Forms\Components\Component;
-use Filament\Forms\Components\TextInput;
+use App\Models\User;
+use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
+use Filament\Facades\Filament;
+use Filament\Http\Responses\Auth\Contracts\LoginResponse;
+use Filament\Models\Contracts\FilamentUser;
 use Filament\Pages\Auth\Login;
 use Illuminate\Validation\ValidationException;
 
-/** Ingreso con número de documento y contraseña (en lugar de correo). */
+/**
+ * Ingreso solo con número de documento (sin contraseña), con el diseño del portal corporativo.
+ * Entra únicamente si el documento existe en users y el usuario está activo.
+ */
 class LoginDocumento extends Login
 {
-    protected function getEmailFormComponent(): Component
+    protected static string $view = 'filament.login.documento';
+
+    protected static string $layout = 'filament.login.layout';
+
+    public function mount(): void
     {
-        return TextInput::make('cedula')
-            ->label('Número de documento')
-            ->required()
-            ->maxLength(20)
-            ->autocomplete('username')
-            ->autofocus()
-            ->extraInputAttributes(['tabindex' => 1, 'inputmode' => 'numeric']);
+        if (Filament::auth()->check()) {
+            redirect()->intended(Filament::getUrl());
+        }
     }
 
-    protected function getCredentialsFromFormData(array $data): array
+    /** Sin formulario de Filament: el campo se dibuja en la vista propia. */
+    protected function getForms(): array
     {
-        return [
-            'cedula' => trim((string) $data['cedula']),
-            'password' => $data['password'],
-            'activo' => true,
-        ];
+        return [];
+    }
+
+    public function authenticate(): ?LoginResponse
+    {
+        try {
+            $this->rateLimit(5);
+        } catch (TooManyRequestsException $exception) {
+            throw ValidationException::withMessages([
+                'data.cedula' => "Demasiados intentos. Intenta de nuevo en {$exception->secondsUntilAvailable} segundos.",
+            ]);
+        }
+
+        $documento = trim((string) ($this->data['cedula'] ?? ''));
+
+        if ($documento === '' || strlen($documento) > 20) {
+            $this->throwFailureValidationException();
+        }
+
+        // Si hubiera dos usuarios con el mismo documento no se ingresa (la columna es única, es solo una salvaguarda).
+        $usuarios = User::where('cedula', $documento)->where('activo', true)->limit(2)->get();
+
+        if ($usuarios->count() !== 1) {
+            $this->throwFailureValidationException();
+        }
+
+        $usuario = $usuarios->first();
+
+        if (($usuario instanceof FilamentUser) && ! $usuario->canAccessPanel(Filament::getCurrentPanel())) {
+            $this->throwFailureValidationException();
+        }
+
+        Filament::auth()->login($usuario);
+        session()->regenerate();
+
+        return app(LoginResponse::class);
     }
 
     protected function throwFailureValidationException(): never
     {
         throw ValidationException::withMessages([
-            'data.cedula' => 'Documento o contraseña incorrectos, o el usuario está inactivo.',
+            'data.cedula' => 'El documento no está registrado o el usuario está inactivo.',
         ]);
     }
 }
