@@ -1,23 +1,24 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
 import { useSondeo } from './hooks';
-import { Boton, Insignia, Modal, Selector, Tabla, celda, filaClase, formatoHora, useAvisos } from './ui';
+import { Boton, Buscador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 // Qué hace cada botón. "campo" indica qué lista pide el formulario del botón.
 const ACCIONES = {
-    'llamar-en-espera': { etiqueta: 'Llamar', tono: 'primario', campo: { nombre: 'fk_modulo', lista: 'modulos', etiqueta: 'Módulo' }, ok: 'Turno llamado' },
-    'llamar-facturar': { etiqueta: 'Llamar a facturar', tono: 'primario', campo: { nombre: 'fk_modulo', lista: 'modulos', etiqueta: 'Módulo' }, ok: 'Turno llamado' },
-    'asignar-consultorio': { etiqueta: 'Asignar consultorio', tono: 'secundario', campo: { nombre: 'fk_consultorio', lista: 'consultorios', etiqueta: 'Consultorio' }, ok: 'Consultorio asignado' },
-    'volver-a-llamar': { etiqueta: 'Volver a llamar', tono: 'ambar', ok: 'Llamando de nuevo' },
-    finalizar: { etiqueta: 'Finalizar atención', tono: 'verde', confirmar: '¿Está seguro de finalizar la atención?', ok: 'Turno atendido' },
-    cancelar: { etiqueta: 'Cancelar', tono: 'rojo', campo: { nombre: 'observaciones', lista: 'motivos', etiqueta: 'Motivo de cancelación' }, ok: 'Turno cancelado' },
+    'llamar-en-espera': { etiqueta: 'Llamar', icono: 'campaign', tono: 'primario', campo: { nombre: 'fk_modulo', lista: 'modulos', etiqueta: 'Módulo' }, ok: 'Turno llamado' },
+    'llamar-facturar': { etiqueta: 'Llamar a facturar', icono: 'receipt_long', tono: 'primario', campo: { nombre: 'fk_modulo', lista: 'modulos', etiqueta: 'Módulo' }, ok: 'Turno llamado' },
+    'asignar-consultorio': { etiqueta: 'Asignar consultorio', icono: 'meeting_room', tono: 'secundario', campo: { nombre: 'fk_consultorio', lista: 'consultorios', etiqueta: 'Consultorio' }, ok: 'Consultorio asignado' },
+    'volver-a-llamar': { etiqueta: 'Volver a llamar', icono: 'replay', tono: 'ambar', ok: 'Llamando de nuevo' },
+    finalizar: { etiqueta: 'Finalizar atención', icono: 'task_alt', tono: 'verde', confirmar: '¿Está seguro de finalizar la atención?', ok: 'Turno atendido' },
+    cancelar: { etiqueta: 'Cancelar', icono: 'cancel', tono: 'rojo', campo: { nombre: 'observaciones', lista: 'motivos', etiqueta: 'Motivo de cancelación' }, ok: 'Turno cancelado' },
 };
 
+// Color de cada estado (pares fondo/título de la paleta) y borde de la tarjeta.
 const ESTADOS = {
-    en_espera: { texto: 'En espera', tono: 'ambar' },
-    llamado: { texto: 'Llamado', tono: 'verde' },
-    facturar: { texto: 'Facturar', tono: 'acento' },
-    llamado_facturar: { texto: 'Llamado a facturar', tono: 'acento' },
+    en_espera: { texto: 'En espera', tono: 'ambar', icono: 'hourglass_empty', borde: 'border-amber-600' },
+    llamado: { texto: 'Llamado', tono: 'verde', icono: 'campaign', borde: 'border-green-600' },
+    facturar: { texto: 'Por facturar', tono: 'acento', icono: 'receipt_long', borde: 'border-acento' },
+    llamado_facturar: { texto: 'Llamado a facturar', tono: 'acento', icono: 'campaign', borde: 'border-acento' },
 };
 const PRIORIDADES = { Alta: 'rojo', Media: 'ambar', Baja: 'verde' };
 
@@ -27,6 +28,7 @@ export default function ConsultaExternaPage() {
     const avisar = useAvisos();
     const [turnos, setTurnos] = useState([]);
     const [cargando, setCargando] = useState(true);
+    const [actualizado, setActualizado] = useState('');
     const [catalogos, setCatalogos] = useState(null);
     const [motivo, setMotivo] = useState('');
     const [busqueda, setBusqueda] = useState('');
@@ -36,8 +38,12 @@ export default function ConsultaExternaPage() {
     const [enviando, setEnviando] = useState(false);
 
     const cargar = useCallback(async () => {
+        setCargando(true);
         const r = await api(`${URL}/turnos${motivo ? `?motivo=${encodeURIComponent(motivo)}` : ''}`);
-        if (r.ok) setTurnos(r.datos.data);
+        if (r.ok) {
+            setTurnos(r.datos.data);
+            setActualizado(horaActual());
+        }
         setCargando(false);
     }, [motivo]);
 
@@ -57,8 +63,10 @@ export default function ConsultaExternaPage() {
     const visibles = useMemo(() => {
         const q = busqueda.trim().toLowerCase();
         if (!q) return turnos;
-        return turnos.filter((t) => [t.documento, t.paciente, t.motivo, t.ventanilla].some((v) => (v ?? '').toString().toLowerCase().includes(q)));
+        return turnos.filter((t) => [t.documento, t.paciente, t.motivo, t.ventanilla, t.turno].some((v) => (v ?? '').toString().toLowerCase().includes(q)));
     }, [turnos, busqueda]);
+
+    const contar = (...estados) => turnos.filter((t) => estados.includes(t.estado)).length;
 
     const opciones = (lista) => {
         if (!catalogos) return [];
@@ -103,63 +111,89 @@ export default function ConsultaExternaPage() {
 
     return (
         <section>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <h1 className="text-xl font-bold text-primario">Consulta externa</h1>
-                    <p className="text-submenu text-gray-500">Turnos de hoy · se actualiza solo cada minuto</p>
-                </div>
+            <EncabezadoPagina
+                icono="event_note"
+                titulo="Turnos de consulta externa"
+                subtitulo="Turnos de hoy · se actualiza solo cada minuto"
+                actualizado={actualizado}
+                cargando={cargando}
+                onRecargar={cargar}
+            />
 
-                <div className="flex flex-wrap items-end gap-3">
-                    <input
-                        type="search"
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                        placeholder="Buscar paciente o documento"
-                        className="w-64 rounded-md border-2 border-[#aab2d6] bg-white px-3 py-2.5 text-cuerpo focus:border-primario focus:outline-none"
+            <div className="mb-5 grid grid-cols-2 gap-3 desk:grid-cols-4">
+                <Resumen tono="primario" icono="groups" titulo="Total en cola" valor={turnos.length} />
+                <Resumen tono="ambar" icono="hourglass_empty" titulo="En espera" valor={contar('en_espera')} />
+                <Resumen tono="verde" icono="campaign" titulo="Llamados" valor={contar('llamado', 'llamado_facturar')} />
+                <Resumen tono="acento" icono="receipt_long" titulo="Por facturar" valor={contar('facturar')} />
+            </div>
+
+            <div className="mb-5 flex flex-wrap gap-3">
+                <div className="w-full sm:w-72">
+                    <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente, documento o turno" />
+                </div>
+                <div className="w-full sm:w-60">
+                    <Selector
+                        icono="filter_list"
+                        valor={motivo}
+                        onCambio={setMotivo}
+                        vacio="Todos los motivos"
+                        opciones={catalogos ? Object.entries(catalogos.motivos_filtro).map(([valor, texto]) => ({ valor, texto })) : []}
                     />
-                    <div className="w-56">
-                        <Selector
-                            valor={motivo}
-                            onCambio={setMotivo}
-                            vacio="Todos los motivos"
-                            opciones={catalogos ? Object.entries(catalogos.motivos_filtro).map(([valor, texto]) => ({ valor, texto })) : []}
-                        />
-                    </div>
                 </div>
             </div>
 
-            <Tabla
-                columnas={['Documento', 'Paciente', 'Motivo', 'Ventanilla', 'Prioridad', 'Estado', 'Hora', 'Acciones']}
-                cargando={cargando}
-                vacio="No hay turnos en la cola."
-                filas={visibles.map((t) => (
-                    <tr key={t.id} className={filaClase}>
-                        <td className={celda}>{t.documento ?? '-'}</td>
-                        <td className={`${celda} font-semibold`}>{t.paciente}</td>
-                        <td className={celda}>{t.motivo ? t.motivo[0].toUpperCase() + t.motivo.slice(1) : '-'}</td>
-                        <td className={celda}>{t.ventanilla ?? '-'}</td>
-                        <td className={celda}>
-                            <Insignia tono={PRIORIDADES[t.prioridad]}>{t.prioridad}</Insignia>
-                        </td>
-                        <td className={celda}>
-                            <Insignia tono={ESTADOS[t.estado]?.tono}>{ESTADOS[t.estado]?.texto ?? t.estado}</Insignia>
-                        </td>
-                        <td className={`${celda} whitespace-nowrap`}>{formatoHora(t.hora)}</td>
-                        <td className={celda}>
-                            <div className="flex flex-wrap gap-1.5">
-                                {t.acciones.map((a) => (
-                                    <Boton key={a} pequeno tono={ACCIONES[a].tono} onClick={() => pulsar(t, a)}>
-                                        {ACCIONES[a].etiqueta}
-                                    </Boton>
-                                ))}
-                            </div>
-                        </td>
-                    </tr>
-                ))}
-            />
+            {visibles.length === 0 ? (
+                <SinTurnos texto={cargando ? 'Cargando turnos…' : 'No hay turnos en la cola'} />
+            ) : (
+                <div className="space-y-3">
+                    {visibles.map((t) => {
+                        const estado = ESTADOS[t.estado] ?? { texto: t.estado, tono: 'gris', icono: 'help', borde: 'border-gray-300' };
+                        return (
+                            <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
+                                <div className="w-24 flex-shrink-0 text-center">
+                                    <div className="text-submenu font-semibold text-gray-400">Turno</div>
+                                    <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
+                                    <div className="mt-0.5 text-submenu text-gray-500">{formatoHora(t.hora)}</div>
+                                </div>
+
+                                <div className="min-w-0 flex-1 basis-60">
+                                    <h3 className="truncate text-lg font-bold text-tinta">{t.paciente}</h3>
+                                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-submenu text-gray-500">
+                                        <Dato icono="badge">{t.documento ?? '-'}</Dato>
+                                        <Dato icono="label">{t.motivo ? t.motivo[0].toUpperCase() + t.motivo.slice(1) : '-'}</Dato>
+                                        {t.ventanilla && <Dato icono="support_agent">{t.ventanilla}</Dato>}
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Etiqueta tono={PRIORIDADES[t.prioridad]} icono="flag">
+                                        {t.prioridad}
+                                    </Etiqueta>
+                                    <Etiqueta tono={estado.tono} icono={estado.icono}>
+                                        {estado.texto}
+                                    </Etiqueta>
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                    {t.acciones.map((a) => (
+                                        <Boton key={a} pequeno tono={ACCIONES[a].tono} icono={ACCIONES[a].icono} onClick={() => pulsar(t, a)}>
+                                            {ACCIONES[a].etiqueta}
+                                        </Boton>
+                                    ))}
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
 
             {modal && (
-                <Modal titulo={`${def.etiqueta} · ${modal.turno.paciente}`} onCerrar={() => setModal(null)}>
+                <Modal titulo={def.etiqueta} icono={def.icono} onCerrar={() => setModal(null)}>
+                    <p className="mb-4 flex items-center gap-2 text-cuerpo font-semibold text-tinta">
+                        <span className="rounded-full bg-primario-claro px-2.5 py-0.5 text-submenu text-primario">{modal.turno.turno}</span>
+                        {modal.turno.paciente}
+                    </p>
+
                     {def.campo ? (
                         <Selector etiqueta={def.campo.etiqueta} valor={valor} onCambio={setValor} opciones={opciones(def.campo.lista)} autoFocus />
                     ) : (
@@ -172,7 +206,7 @@ export default function ConsultaExternaPage() {
                         <Boton tono="borde" onClick={() => setModal(null)}>
                             Volver
                         </Boton>
-                        <Boton tono={def.tono} disabled={enviando} onClick={enviarModal}>
+                        <Boton tono={def.tono} icono={def.icono} disabled={enviando} onClick={enviarModal}>
                             {enviando ? 'Guardando…' : def.etiqueta}
                         </Boton>
                     </div>

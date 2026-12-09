@@ -1,39 +1,126 @@
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { cerrarSesion } from './api';
+import { Icono } from './ui';
+
+/**
+ * Menú lateral estilo AuroraQ: un carril de íconos siempre visible que se expande con la hamburguesa.
+ * Cada panel nuevo se agrega aquí con su ícono (los permisos los define la API: /panel/api/yo).
+ */
+const MENU = [
+    { id: 'consulta-externa', texto: 'Turnos consulta externa', icono: 'event_note' },
+    { id: 'medico', texto: 'Médico', icono: 'medical_services' },
+];
+
+const inicial = (nombre) => (nombre || '?').trim().charAt(0).toUpperCase();
 
 export default function PanelLayout({ sesion }) {
+    const [abierto, setAbierto] = useState(false);
+    const [usuarioAbierto, setUsuarioAbierto] = useState(false);
+    const zonaUsuario = useRef(null);
+
+    const permitidos = new Set(sesion.paneles.map((p) => p.id));
+    const items = MENU.filter((i) => permitidos.has(i.id));
+
+    useEffect(() => {
+        const alTeclear = (e) => {
+            if (e.key === 'Escape') {
+                setAbierto(false);
+                setUsuarioAbierto(false);
+            }
+        };
+        const alPulsarFuera = (e) => {
+            if (zonaUsuario.current && !zonaUsuario.current.contains(e.target)) setUsuarioAbierto(false);
+        };
+        document.addEventListener('keydown', alTeclear);
+        document.addEventListener('mousedown', alPulsarFuera);
+        return () => {
+            document.removeEventListener('keydown', alTeclear);
+            document.removeEventListener('mousedown', alPulsarFuera);
+        };
+    }, []);
+
     return (
-        <div className="min-h-screen bg-white font-asap text-cuerpo text-tinta">
-            <header className="border-b-4 border-secundario bg-primario text-white shadow-cabecera">
-                <div className="mx-auto flex max-w-portal flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 desk:px-[60px]">
-                    <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto rounded-cabecera bg-white p-1" />
+        <div translate="no" lang="es" className="notranslate min-h-screen bg-gray-50 font-asap text-cuerpo text-tinta">
+            {/* Fondo oscuro detrás del menú abierto */}
+            {abierto && <div className="fixed inset-0 z-30 bg-black/50" onClick={() => setAbierto(false)} />}
 
-                    <nav className="flex flex-1 flex-wrap gap-1" aria-label="Paneles">
-                        {sesion.paneles.map((p) => (
-                            <NavLink
-                                key={p.id}
-                                to={`/panel/${p.id}`}
-                                className={({ isActive }) =>
-                                    `rounded-cabecera px-4 py-2 text-menu font-semibold transition-colors duration-300 ${isActive ? 'bg-white text-primario' : 'text-white hover:bg-white/20'}`
-                                }
-                            >
-                                {p.nombre}
-                            </NavLink>
-                        ))}
-                    </nav>
-
-                    <div className="flex items-center gap-4 text-topbar">
-                        <span>{sesion.nombre}</span>
-                        <button type="button" onClick={cerrarSesion} className="rounded-cabecera border border-white/70 px-3 py-1.5 font-semibold transition-colors duration-300 hover:bg-white hover:text-primario">
-                            Salir
-                        </button>
-                    </div>
+            {/* Menú lateral: carril de íconos (cerrado) o con etiquetas (abierto) */}
+            <aside
+                aria-label="Menú principal"
+                className={`fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64' : 'w-16'}`}
+            >
+                <div className="relative flex h-20 flex-shrink-0 items-center justify-center border-b border-primario-700">
+                    {abierto && (
+                        <>
+                            <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-12 w-auto max-w-[170px] rounded-lg bg-white px-2 py-1 object-contain" />
+                            <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar menú" className="absolute right-4 text-primario-300 transition-colors hover:text-white">
+                                <Icono nombre="close" />
+                            </button>
+                        </>
+                    )}
                 </div>
-            </header>
 
-            <main className="mx-auto max-w-portal px-6 py-6 desk:px-[60px]">
-                <Outlet />
-            </main>
+                <nav className={`min-h-0 flex-1 space-y-1 overflow-y-auto overflow-x-hidden py-4 ${abierto ? 'px-4' : 'px-2'}`}>
+                    {items.map((i) => (
+                        <NavLink
+                            key={i.id}
+                            to={`/panel/${i.id}`}
+                            title={i.texto}
+                            onClick={() => setAbierto(false)}
+                            className={({ isActive }) =>
+                                `flex items-center gap-3 rounded-lg py-2.5 text-white transition-colors ${isActive ? 'bg-secundario-600' : 'hover:bg-primario-600'} ${abierto ? 'px-3' : 'justify-center'}`
+                            }
+                        >
+                            <Icono nombre={i.icono} tamano={22} className="flex-shrink-0" />
+                            {abierto && <span className="whitespace-nowrap text-menu font-medium">{i.texto}</span>}
+                        </NavLink>
+                    ))}
+                </nav>
+
+                <div className={`flex-shrink-0 border-t border-primario-700 py-4 ${abierto ? 'px-4' : 'flex justify-center px-2'}`}>
+                    {abierto && <div className="mb-3 truncate text-submenu text-primario-300">{sesion.nombre}</div>}
+                    <button type="button" onClick={cerrarSesion} title="Cerrar sesión" className="flex items-center gap-2 text-cuerpo text-red-300 transition-colors hover:text-red-200">
+                        <Icono nombre="logout" />
+                        {abierto && 'Cerrar sesión'}
+                    </button>
+                </div>
+            </aside>
+
+            {/* Contenido (deja espacio al carril de íconos) */}
+            <div className="pl-16">
+                <header className="sticky top-0 z-20 border-b border-gray-100 bg-white shadow-cabecera">
+                    <div className="mx-auto flex h-20 max-w-portal items-center justify-between px-4 desk:px-10">
+                        <div className="flex items-center gap-4">
+                            <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="text-gray-500 transition-colors hover:text-primario">
+                                <Icono nombre="menu" tamano={28} />
+                            </button>
+                            <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-14 w-auto" />
+                        </div>
+
+                        <div ref={zonaUsuario} className="relative">
+                            <button type="button" onClick={() => setUsuarioAbierto((v) => !v)} className="flex items-center gap-2 text-cuerpo font-medium text-gray-600 transition-colors hover:text-gray-900">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primario text-submenu font-bold text-white">{inicial(sesion.nombre)}</span>
+                                <span className="hidden sm:inline">{sesion.nombre}</span>
+                                <Icono nombre="expand_more" />
+                            </button>
+
+                            {usuarioAbierto && (
+                                <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-cabecera bg-white shadow-submenu">
+                                    <button type="button" onClick={cerrarSesion} className="flex w-full items-center gap-2 px-4 py-3 text-left text-cuerpo text-tinta transition-colors hover:bg-primario-claro">
+                                        <Icono nombre="logout" tamano={18} />
+                                        Cerrar sesión
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </header>
+
+                <main className="mx-auto max-w-portal px-4 py-6 desk:px-10">
+                    <Outlet />
+                </main>
+            </div>
         </div>
     );
 }

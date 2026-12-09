@@ -24,9 +24,11 @@ export default {
         submenu: '0 2px 4px 2px rgba(0, 0, 0, 0.09)',
       },
       colors: {
-        primario: { DEFAULT: '#5B6BB1', claro: '#EEF0F9' },
-        secundario: { DEFAULT: '#00A09B', claro: '#E6F7F7' },
+        primario: { DEFAULT: '#5B6BB1', claro: '#EEF0F9', 600: '#4e5c98', 700: '#404b7c', 800: '#313a60' },
+        secundario: { DEFAULT: '#00A09B', claro: '#E6F7F7', 600: '#008a85' },
         acento: { DEFAULT: '#587EAC', claro: '#EAF1F8' },
+        'ambar-claro': '#FFF8EC',
+        'verde-claro': '#F0FDF4',
         tinta: '#3E4043',
         color: { // 👈 Nombre de tu paleta
           '50': '#E0F7F7',

@@ -1,8 +1,24 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 
+/* ───────────── Ícono Material Icons ───────────── */
+export function Icono({ nombre, tamano = 20, className = '', ...props }) {
+    return (
+        // translate="no": el traductor del navegador cambiaría el nombre del ícono (menu → menú) y lo rompería.
+        <span className={`material-icons notranslate select-none ${className}`} translate="no" style={{ fontSize: `${tamano}px` }} aria-hidden="true" {...props}>
+            {nombre}
+        </span>
+    );
+}
+
 /* ───────────── Avisos (toasts) ───────────── */
 const AvisosContexto = createContext(() => {});
 export const useAvisos = () => useContext(AvisosContexto);
+
+const AVISO = {
+    ok: { clase: 'border-green-600 bg-verde-claro text-green-700', icono: 'check_circle' },
+    error: { clase: 'border-red-600 bg-red-50 text-red-700', icono: 'error' },
+    info: { clase: 'border-acento bg-acento-claro text-acento', icono: 'info' },
+};
 
 export function AvisosProveedor({ children }) {
     const [avisos, setAvisos] = useState([]);
@@ -13,19 +29,14 @@ export function AvisosProveedor({ children }) {
         setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), 4000);
     }, []);
 
-    const colores = {
-        ok: 'border-green-600 text-green-700',
-        error: 'border-red-600 text-red-700',
-        info: 'border-acento text-acento',
-    };
-
     return (
         <AvisosContexto.Provider value={avisar}>
             {children}
-            <div className="fixed right-4 top-4 z-50 flex w-80 flex-col gap-2" aria-live="polite">
+            <div className="fixed bottom-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
                 {avisos.map((a) => (
-                    <div key={a.id} className={`rounded-cabecera border-l-4 bg-white px-4 py-3 text-cuerpo shadow-submenu ${colores[a.tipo]}`}>
-                        {a.texto}
+                    <div key={a.id} className={`flex items-start gap-2 rounded-cabecera border-l-4 px-4 py-3 text-cuerpo shadow-submenu ${AVISO[a.tipo].clase}`}>
+                        <Icono nombre={AVISO[a.tipo].icono} tamano={20} />
+                        <span>{a.texto}</span>
                     </div>
                 ))}
             </div>
@@ -33,17 +44,37 @@ export function AvisosProveedor({ children }) {
     );
 }
 
-/* ───────────── Insignias ───────────── */
+/* ───────────── Etiquetas de color (pares fondo/título de la paleta) ───────────── */
 const TONOS = {
-    verde: 'bg-green-100 text-green-700',
-    ambar: 'bg-amber-100 text-amber-700',
-    rojo: 'bg-red-100 text-red-700',
+    primario: 'bg-primario-claro text-primario',
+    secundario: 'bg-secundario-claro text-secundario',
     acento: 'bg-acento-claro text-acento',
+    ambar: 'bg-ambar-claro text-amber-600',
+    verde: 'bg-verde-claro text-green-600',
+    rojo: 'bg-red-50 text-red-600',
     gris: 'bg-gray-100 text-gray-600',
 };
 
-export function Insignia({ tono = 'gris', children }) {
-    return <span className={`inline-block rounded-full px-2.5 py-0.5 text-submenu font-semibold ${TONOS[tono]}`}>{children}</span>;
+export function Etiqueta({ tono = 'gris', icono, children }) {
+    return (
+        <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-submenu font-semibold ${TONOS[tono]}`}>
+            {icono && <Icono nombre={icono} tamano={14} />}
+            {children}
+        </span>
+    );
+}
+
+/** Tarjeta de resumen (contador) con los colores de la paleta. */
+export function Resumen({ tono, icono, titulo, valor }) {
+    return (
+        <div className={`flex items-center gap-3 rounded-cabecera px-4 py-3 ${TONOS[tono]}`}>
+            <Icono nombre={icono} tamano={30} />
+            <div>
+                <div className="text-2xl font-bold leading-none">{valor}</div>
+                <div className="mt-1 text-submenu font-semibold">{titulo}</div>
+            </div>
+        </div>
+    );
 }
 
 /* ───────────── Botones ───────────── */
@@ -56,85 +87,132 @@ const BOTONES = {
     borde: 'border-2 border-primario text-primario hover:bg-primario hover:text-white',
 };
 
-export function Boton({ tono = 'primario', pequeno = false, className = '', ...props }) {
+export function Boton({ tono = 'primario', pequeno = false, icono, children, className = '', ...props }) {
     return (
         <button
             type="button"
             {...props}
-            className={`rounded-cabecera font-semibold transition-colors duration-300 disabled:opacity-60 ${
-                pequeno ? 'px-3 py-1.5 text-submenu' : 'px-5 py-2.5 text-cuerpo'
+            className={`inline-flex items-center justify-center gap-1.5 rounded-cabecera font-semibold transition-colors duration-300 disabled:opacity-60 ${
+                pequeno ? 'px-3 py-2 text-submenu' : 'px-5 py-2.5 text-cuerpo'
             } ${BOTONES[tono]} ${className}`}
-        />
+        >
+            {icono && <Icono nombre={icono} tamano={pequeno ? 16 : 18} />}
+            {children}
+        </button>
     );
 }
 
 /* ───────────── Modal ───────────── */
-export function Modal({ titulo, children, onCerrar }) {
+export function Modal({ titulo, icono, children, onCerrar }) {
     return (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-            <div role="dialog" aria-modal="true" aria-label={titulo} className="w-full max-w-md rounded-cabecera bg-white p-6 shadow-submenu">
-                <h2 className="mb-4 text-lg font-bold text-primario">{titulo}</h2>
-                {children}
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
+            <div role="dialog" aria-modal="true" aria-label={titulo} className="w-full max-w-md overflow-hidden rounded-cabecera bg-white shadow-submenu">
+                <div className="flex items-center gap-2 bg-primario px-5 py-3 text-white">
+                    {icono && <Icono nombre={icono} />}
+                    <h2 className="flex-1 text-menu font-bold">{titulo}</h2>
+                    <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-full p-1 transition-colors hover:bg-white/20">
+                        <Icono nombre="close" />
+                    </button>
+                </div>
+                <div className="p-5">{children}</div>
             </div>
         </div>
     );
 }
 
-export function Selector({ etiqueta, valor, onCambio, opciones, vacio = 'Seleccione una opción', ...props }) {
+export function Selector({ etiqueta, valor, onCambio, opciones, vacio = 'Seleccione una opción', icono, ...props }) {
     return (
         <label className="block">
             {etiqueta && <span className="mb-1.5 block text-cuerpo font-medium text-tinta">{etiqueta}</span>}
-            <select
-                value={valor}
-                onChange={(e) => onCambio(e.target.value)}
-                className="w-full rounded-md border-2 border-[#aab2d6] bg-white px-3 py-2.5 text-cuerpo text-tinta focus:border-primario focus:outline-none"
-                {...props}
-            >
-                <option value="">{vacio}</option>
-                {opciones.map((o) => (
-                    <option key={o.valor} value={o.valor}>
-                        {o.texto}
-                    </option>
-                ))}
-            </select>
+            <span className="relative block">
+                {icono && <Icono nombre={icono} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />}
+                <select
+                    value={valor}
+                    onChange={(e) => onCambio(e.target.value)}
+                    className={`w-full rounded-md border-2 border-[#aab2d6] bg-white py-2.5 pr-3 text-cuerpo text-tinta focus:border-primario focus:outline-none ${icono ? 'pl-10' : 'pl-3'}`}
+                    {...props}
+                >
+                    <option value="">{vacio}</option>
+                    {opciones.map((o) => (
+                        <option key={o.valor} value={o.valor}>
+                            {o.texto}
+                        </option>
+                    ))}
+                </select>
+            </span>
         </label>
     );
 }
 
-/* ───────────── Tabla ───────────── */
-export function Tabla({ columnas, filas, vacio, cargando }) {
+export function Buscador({ valor, onCambio, placeholder }) {
     return (
-        <div className="overflow-x-auto rounded-cabecera shadow-cabecera">
-            <table className="w-full border-collapse bg-white text-left text-cuerpo">
-                <thead>
-                    <tr className="bg-primario text-white">
-                        {columnas.map((c) => (
-                            <th key={c} className="whitespace-nowrap px-4 py-3 font-semibold">
-                                {c}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {filas.length === 0 && (
-                        <tr>
-                            <td colSpan={columnas.length} className="px-4 py-10 text-center text-gray-500">
-                                {cargando ? 'Cargando…' : vacio}
-                            </td>
-                        </tr>
-                    )}
-                    {filas}
-                </tbody>
-            </table>
+        <label className="relative block">
+            <Icono nombre="search" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+                type="search"
+                value={valor}
+                onChange={(e) => onCambio(e.target.value)}
+                placeholder={placeholder}
+                className="w-full rounded-md border-2 border-[#aab2d6] bg-white py-2.5 pl-10 pr-3 text-cuerpo text-tinta focus:border-primario focus:outline-none"
+            />
+        </label>
+    );
+}
+
+/** Encabezado de página: ícono, título, subtítulo, hora de la última actualización y botón de recarga. */
+export function EncabezadoPagina({ icono, titulo, subtitulo, actualizado, cargando, onRecargar, children }) {
+    return (
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-cabecera bg-primario-claro text-primario">
+                    <Icono nombre={icono} tamano={28} />
+                </span>
+                <div>
+                    <h1 className="text-xl font-bold leading-6 text-primario">{titulo}</h1>
+                    <p className="text-submenu text-gray-500">{subtitulo}</p>
+                </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+                {children}
+                <button
+                    type="button"
+                    onClick={onRecargar}
+                    title="Actualizar ahora"
+                    className="flex items-center gap-1.5 rounded-cabecera border-2 border-primario px-3 py-2 text-submenu font-semibold text-primario transition-colors duration-300 hover:bg-primario hover:text-white"
+                >
+                    <Icono nombre="sync" tamano={18} className={cargando ? 'panel-girando' : ''} />
+                    {actualizado ? `Actualizado ${actualizado}` : 'Actualizar'}
+                </button>
+            </div>
         </div>
     );
 }
 
-export const celda = 'px-4 py-3 align-middle text-tinta';
-export const filaClase = 'border-b border-gray-200 hover:bg-primario-claro';
+export function SinTurnos({ texto }) {
+    return (
+        <div className="flex flex-col items-center gap-2 rounded-cabecera bg-primario-claro px-4 py-14 text-primario">
+            <Icono nombre="inbox" tamano={48} />
+            <p className="text-menu font-semibold">{texto}</p>
+        </div>
+    );
+}
+
+export function Dato({ icono, children }) {
+    return (
+        <span className="inline-flex items-center gap-1">
+            <Icono nombre={icono} tamano={16} className="text-gray-400" />
+            {children}
+        </span>
+    );
+}
 
 export function formatoHora(hora) {
     if (!hora) return '-';
     const [h, m] = hora.split(':').map(Number);
     return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+export function horaActual() {
+    return new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true });
 }

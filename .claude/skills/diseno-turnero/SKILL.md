@@ -66,3 +66,10 @@ theme: { extend: {
 1. Los ids y la lógica JS de las pantallas de turnos (sonido, polling) no se tocan al cambiar estilos.
 2. Mantener unidades `vh/vw` en las pantallas de TV para que no haya scroll.
 3. Panel de administración de Filament: su color primario (turquesa `#00B5B5`) se queda como está salvo que se pida cambiarlo.
+
+## Panel del personal (React, `/panel`)
+
+- Menú igual al de `C:\xampp\htdocs\AuroraQ`: carril de íconos siempre visible (64 px) que se expande a 256 px con la hamburguesa, sobre fondo oscuro (`primario-800`); el ítem activo va en `secundario-600`; "Cerrar sesión" abajo en rojo suave.
+- Íconos: **Material Icons** (componente `Icono` en `resources/js/panel/ui.jsx`; fuente local en `public/fonts/material-icons/`). Siempre con `translate="no"`: el traductor del navegador cambia el nombre del ícono y lo rompe.
+- Cada turno se muestra como tarjeta (borde izquierdo del color del estado), con resumen de contadores arriba; no usar tablas estilo Filament.
+- Colores de estado: en espera = ámbar, llamado = verde, por facturar = acento, prioridad alta = rojo.
