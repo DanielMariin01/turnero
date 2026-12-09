@@ -23,6 +23,20 @@ class SesionController extends Controller
             }
         }
 
+        foreach (['usuarios' => 'Usuarios', 'modulos' => 'Módulos', 'consultorios' => 'Consultorios'] as $id => $nombre) {
+            if (Admin\RecursoController::recurso($id)::canViewAny()) {
+                $paneles[] = ['id' => $id, 'nombre' => $nombre];
+            }
+        }
+        if (\App\Filament\Resources\VideoInstitucionalResource::canViewAny()) {
+            $paneles[] = ['id' => 'videos', 'nombre' => 'Videos institucionales'];
+        }
+        foreach (['historial' => 'Historial', 'reportes' => 'Reportes'] as $id => $nombre) {
+            if (Admin\TurnosController::recurso($id)::canViewAny()) {
+                $paneles[] = ['id' => $id, 'nombre' => $nombre];
+            }
+        }
+
         return response()->json([
             'nombre' => auth()->user()->name,
             'paneles' => $paneles,

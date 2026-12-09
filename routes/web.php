@@ -40,6 +40,25 @@ Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson
     Route::get('/medico/turnos', [\App\Http\Controllers\Panel\MedicoController::class, 'turnos']);
     Route::post('/medico/turnos/{id}/llamar', [\App\Http\Controllers\Panel\MedicoController::class, 'llamar'])->whereNumber('id');
 
+    // Administración (usuarios, módulos, consultorios, videos, historial y reportes). Cada controlador revisa el permiso de su recurso.
+    Route::prefix('admin')->group(function () {
+        Route::get('/recursos/{recurso}', [\App\Http\Controllers\Panel\Admin\RecursoController::class, 'index']);
+        Route::post('/recursos/{recurso}', [\App\Http\Controllers\Panel\Admin\RecursoController::class, 'store']);
+        Route::put('/recursos/{recurso}/{id}', [\App\Http\Controllers\Panel\Admin\RecursoController::class, 'update'])->whereNumber('id');
+        Route::delete('/recursos/{recurso}/{id}', [\App\Http\Controllers\Panel\Admin\RecursoController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/videos', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'index']);
+        Route::post('/videos', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'store']);
+        Route::put('/videos/orden', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'ordenar']);
+        Route::post('/videos/{id}', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'update'])->whereNumber('id');
+        Route::put('/videos/{id}/activo', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'activar'])->whereNumber('id');
+        Route::delete('/videos/{id}', [\App\Http\Controllers\Panel\Admin\VideoController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('/turnos/{panel}', [\App\Http\Controllers\Panel\Admin\TurnosController::class, 'index']);
+        Route::get('/turnos/{panel}/catalogos', [\App\Http\Controllers\Panel\Admin\TurnosController::class, 'catalogos']);
+        Route::put('/turnos/{panel}/{id}', [\App\Http\Controllers\Panel\Admin\TurnosController::class, 'actualizar'])->whereNumber('id');
+    });
+
     Route::get('/colas/{panel}/turnos', [\App\Http\Controllers\Panel\ColaController::class, 'turnos']);
     Route::post('/colas/{panel}/turnos/{id}/{accion}', [\App\Http\Controllers\Panel\ColaController::class, 'accion'])->whereNumber('id');
 });
