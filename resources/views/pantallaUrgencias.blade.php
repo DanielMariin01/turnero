@@ -6,182 +6,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Gestión de Turnos - Urgencias</title>
 
-    <style>
-        /* === ESTILOS SIN CAMBIOS === */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-image: url('{{ asset('imagenes/fondo.png') }}');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            background-repeat: no-repeat;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            padding: 40px;
-            max-width: 90rem;
-            margin: 0 auto;
-        }
-
-        .grid-superior {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 32px;
-            margin-bottom: 32px;
-        }
-
-        @media (min-width: 1024px) {
-            .grid-superior {
-                grid-template-columns: 1fr 1fr;
-            }
-        }
-
-        .panel,
-        .panel-horizontal {
-            background-color: #ffffff;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-                0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            border-radius: 24px;
-            padding: 32px;
-            text-align: center;
-            border: 4px solid #e5e7eb;
-        }
-
-        .panel {
-            display: flex;
-            flex-direction: column;
-            min-height: 380px;
-        }
-
-        .titulo {
-            font-size: 24px;
-            font-weight: 800;
-            color: #1f2937;
-            margin-bottom: 20px;
-        }
-
-        .turno-box {
-            background-color: #117dacff;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .turno-box-turno {
-            background-color: #117dacff;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 80px;
-            margin-bottom: 20px;
-            min-height: 50;
-        }
-
-        .numero-turno {
-            font-size: 52px;
-            font-weight: 900;
-        }
-
-        .numero-turno-urgencias {
-            font-size: 70px;
-            font-weight: 900;
-        }
-
-        .tabla-horizontal-container {
-            overflow-x: auto;
-            width: 100%;
-        }
-
-        .tabla-horizontal {
-            width: 100%;
-            border-collapse: collapse;
-            background-color: #ffffff;
-        }
-
-        .tabla-horizontal thead {
-            background-color: #00B5B5;
-            color: #ffffff;
-        }
-
-        .tabla-horizontal th {
-            padding: 12px 16px;
-            font-weight: 600;
-            text-align: center;
-            border-bottom: 2px solid #00B5B5;
-            border-right: 1px solid #e5e7eb;
-            font-size: 40px;
-            white-space: nowrap;
-            background-color: #00B5B5;
-            color: #ffffff;
-        }
-
-        .tabla-horizontal th:last-child {
-            border-right: none;
-        }
-
-        .tabla-horizontal td {
-            padding: 12px 16px;
-            border-bottom: 1px solid #e5e7eb;
-            border-right: 1px solid #e5e7eb;
-            font-size: 40px;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        .tabla-horizontal td:last-child {
-            border-right: none;
-        }
-
-        .tabla-horizontal tbody tr:hover {
-            background-color: #f0f9ff;
-        }
-
-        .tabla-horizontal tbody tr:last-child td {
-            border-bottom: none;
-        }
-    </style>
+    @include('partials.estilos-pantalla')
 </head>
 
 <body>
 
-    <div class="container">
-        <div class="grid-superior">
+    <div class="pantalla">
 
-            <div class="panel">
-                <h1 class="titulo">Modulo</h1>
-                <div class="turno-box-turno">
-                    <p id="numeroTurno" class="numero-turno-urgencias">-</p>
+        @include('partials.cabecera-pantalla', ['titulo' => 'Turnos · Urgencias'])
+
+        <!-- MITAD SUPERIOR: tarjetas (módulo y consultorio) + video -->
+        <div class="fila-superior">
+
+            <div class="col-izquierda tarjetas-grandes">
+
+                <!-- TARJETA MÓDULO (admisiones) -->
+                <div class="tarjeta" data-aviso="Módulo">
+                    <div class="tarjeta-cuerpo">
+                        <p id="numeroTurno" class="dato-ubicacion dato-grande">-</p>
+                        <p id="nombrePacienteAdmisiones" class="dato-paciente">-</p>
+                    </div>
                 </div>
-                <div class="turno-box" style="background-color: #00B5B5;">
-                    <p id="nombrePacienteAdmisiones" class="numero-turno">-</p>
+
+                <!-- TARJETA CONSULTORIO (triage / consulta médica) -->
+                <div class="tarjeta" data-aviso="Consultorio">
+                    <div class="tarjeta-cuerpo">
+                        <p id="numeroTurnoConsultorio" class="dato-turno">-</p>
+                        <p id="tituloConsultorioPanel" class="dato-ubicacion">Consultorio</p>
+                        <p id="nombrePacienteConsultorio" class="dato-paciente"> </p>
+                    </div>
                 </div>
+
             </div>
 
-            <div class="panel">
-                <h1 class="titulo" id="tituloConsultorioPanel">Consultorio</h1>
-                <div class="turno-box">
-                    <p id="numeroTurnoConsultorio" class="numero-turno">-</p>
-                </div>
-                <div class="turno-box" style="background-color: #00B5B5;">
-                    <!-- <p id="nombreConsultorio" class="numero-turno">
-                        -
-                    </p>-->
-                    <p id="nombrePacienteConsultorio" class="numero-turno"> </p>
-                </div>
-            </div>
+            <!-- VIDEO INSTITUCIONAL (siempre en mute) -->
+            @include('partials.video-institucional')
 
         </div>
-        <div class="panel-horizontal">
 
-
+        <!-- MITAD INFERIOR: ÚLTIMOS LLAMADOS -->
+        <div class="panel-tabla">
             <div class="tabla-horizontal-container">
-                <table class="tabla-horizontal">
+                <table class="tabla-horizontal tabla-fichas">
+                    <colgroup>
+                        <col style="width: 14%">
+                        <col style="width: 36%">
+                        <col style="width: 34%">
+                        <col style="width: 16%">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>Turno</th>
@@ -201,6 +73,8 @@
             </p>
         </div>
     </div>
+
+    @include('partials.aviso-cambio')
 
     <!-- Audio con autoplay y muted inicial -->
     <!-- Audio con autoplay y muted inicial para garantizar carga -->

@@ -26,6 +26,9 @@ Route::get('/pantallaQuimioterapia', function () {
 // Ingreso único desde el Portal Corporativo (el pase se valida dentro del controlador).
 Route::get('/sso', PortalSsoController::class)->middleware('throttle:20,1')->name('sso');
 
+// Archivo de video institucional (antes de la ruta comodín).
+Route::get('/video-institucional/{id}', [\App\Http\Controllers\Api\VideoInstitucionalController::class, 'archivo'])->whereNumber('id');
+
 Route::get('/{any}', function () {
     return view('welcome');
 })->where('any', '.*');

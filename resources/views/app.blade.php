@@ -5,300 +5,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Gestión de Turnos</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-image: url('{{ asset("imagenes/fondo.png") }}');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            background-repeat: no-repeat;
-            font-family: Arial, sans-serif;
-        }
-
-        .container {
-            padding: 40px;
-            max-width: 90rem;
-            margin: 0 auto;
-        }
-
-        /* LAYOUT PRINCIPAL - 2 FILAS */
-        .grid-superior {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 32px;
-            margin-bottom: 32px;
-        }
-
-        @media (min-width: 1024px) {
-            .grid-superior {
-                grid-template-columns: 1fr 1fr;
-            }
-        }
-
-        /* ESTILOS DE PANELES */
-        .panel {
-            background-color: #ffffff;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-                0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            border-radius: 24px;
-            padding: 32px;
-            text-align: center;
-            border: 4px solid #e5e7eb;
-            display: flex;
-            flex-direction: column;
-            min-height: 380px;
-        }
-
-        .panel-horizontal {
-            background-color: #ffffff;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
-                0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            border-radius: 24px;
-            padding: 32px;
-            text-align: center;
-            border: 4px solid #e5e7eb;
-            width: 100%;
-            /* Ocupa todo el ancho */
-            max-width: 100%;
-            /* Evita que se limite el ancho */
-            margin: 0 auto;
-
-        }
-
-        .titulo {
-            font-size: 24px;
-            font-weight: 800;
-            color: #1f2937;
-            margin-bottom: 20px;
-            letter-spacing: 0.025em;
-        }
-
-        /* PANEL: TURNO ACTUAL Y CONSULTORIO */
-        .turno-box {
-            background-color: #117dacff;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 20px 16px;
-            margin-bottom: 20px;
-            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
-        }
-
-        .numero-turno {
-            font-size: 48px;
-            font-weight: 900;
-            margin-top: 4px;
-            line-height: 1;
-        }
-
-        @media (min-width: 768px) {
-            .numero-turno {
-                font-size: 52px;
-            }
-        }
-
-        .paciente-info {
-            color: #1f2937;
-            margin-top: auto;
-        }
-
-        .paciente-label {
-            font-size: 16px;
-            font-weight: 300;
-            margin-bottom: 6px;
-        }
-
-        .paciente-nombre {
-            font-size: 22px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.125em;
-        }
-
-        /* INFO SECTIONS */
-        .info-section {
-            margin-bottom: 16px;
-        }
-
-        .info-label {
-            font-size: 16px;
-            font-weight: 300;
-            color: #6b7280;
-            margin-bottom: 4px;
-        }
-
-        .info-value {
-            font-size: 28px;
-            font-weight: 800;
-            color: #1f2937;
-        }
-
-        /* TABLA HORIZONTAL */
-        .tabla-horizontal-container {
-            overflow-x: auto;
-            width: 100%;
-        }
-
-        .tabla-horizontal {
-            width: 100%;
-            border-collapse: collapse;
-            background-color: #ffffff;
-        }
-
-        .tabla-horizontal thead {
-            background-color: #00B5B5;
-            color: #ffffff;
-        }
-
-        .tabla-horizontal th {
-            padding: 12px 16px;
-            font-weight: 600;
-            text-align: center;
-            border-bottom: 2px solid #00B5B5;
-            border-right: 1px solid #e5e7eb;
-            font-size: 40px;
-            white-space: nowrap;
-            background-color: #00B5B5;
-            color: #ffffff;
-        }
-
-        .tabla-horizontal th:last-child {
-            border-right: none;
-        }
-
-        .tabla-horizontal td {
-            padding: 12px 16px;
-            border-bottom: 1px solid #e5e7eb;
-            border-right: 1px solid #e5e7eb;
-            font-size: 40px;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        .tabla-horizontal td:last-child {
-            border-right: none;
-        }
-
-        .tabla-horizontal tbody tr:hover {
-            background-color: #f0f9ff;
-        }
-
-        .tabla-horizontal tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .mensaje-sin-turnos {
-            text-align: center;
-            color: #9ca3af;
-            margin-top: 16px;
-            font-size: 14px;
-        }
-
-        /* RESPONSIVO */
-        @media (max-width: 1023px) {
-
-            .panel,
-            .panel-horizontal {
-                padding: 24px;
-                min-height: auto;
-            }
-
-            .titulo {
-                font-size: 24px;
-            }
-
-            .numero-turno {
-                font-size: 48px;
-            }
-
-            .paciente-nombre {
-                font-size: 48px;
-            }
-
-            .tabla-horizontal th,
-            .tabla-horizontal td {
-                padding: 10px 12px;
-                font-size: 12px;
-            }
-
-            .info-value {
-                font-size: 28px;
-            }
-        }
-    </style>
+    @include('partials.estilos-pantalla')
 </head>
 
 <body>
 
-    <div class="container">
-        <!-- FILA SUPERIOR: DOS PANELES -->
-        <div class="grid-superior">
+    <div class="pantalla">
 
-            <!-- ============================================ -->
-            <!-- PANEL 1: TURNO ACTUAL -->
-            <!-- ============================================ -->
-            <div class="panel">
-                <h1 class="titulo">
-                    Turno
-                </h1>
-                <div class="turno-box">
-                    <p id="numeroTurno" class="numero-turno">
-                        -
-                    </p>
+        @include('partials.cabecera-pantalla', ['titulo' => 'Turnos · Consulta Externa'])
+
+        <!-- MITAD SUPERIOR: tarjetas (módulo y consultorio) + video -->
+        <div class="fila-superior">
+
+            <div class="col-izquierda tarjetas-grandes">
+
+                <!-- TARJETA MÓDULO -->
+                <div class="tarjeta" data-aviso="Módulo">
+                    <div class="tarjeta-cuerpo">
+                        <p id="numeroTurno" class="dato-turno" style="display: none;">-</p>
+                        <p id="nombreModulo" class="dato-ubicacion">-</p>
+                        <p id="nombrePaciente" class="dato-paciente"></p>
+                    </div>
                 </div>
-                <div class="turno-box" style="background-color: #00B5B5;">
-                    <p id="nombreModulo" class="numero-turno">
-                        -
-                    </p>
-                    <p id="nombrePaciente" class="numero-turno">
+
+                <!-- TARJETA CONSULTORIO -->
+                <div class="tarjeta" data-aviso="Consultorio">
+                    <div class="tarjeta-cuerpo">
+                        <p id="numeroTurnoConsultorio" class="dato-turno" style="display: none;">-</p>
+                        <p id="nombreConsultorio" class="dato-ubicacion">-</p>
+                        <p id="nombrePacienteConsultorio" class="dato-paciente"></p>
+                    </div>
                 </div>
+
             </div>
 
-            <!-- ============================================ -->
-            <!-- PANEL 2: CONSULTORIO ACTUAL -->
-            <!-- ============================================ -->
-            <div class="panel">
-                <h1 class="titulo">
-                    Consultorio
-                </h1>
-
-                <!-- Número de Turno -->
-                <div class="turno-box" style="background-color: #117dacff;">
-
-                    <p id="numeroTurnoConsultorio" class="numero-turno">
-                        -
-                    </p>
-                </div>
-
-                <!-- Nombre del Consultorio (GRANDE) -->
-                <div class="turno-box" style="background-color: #00B5B5;">
-                    <p id="nombreConsultorio" class="numero-turno">
-                        -
-                    </p>
-                    <p id="nombrePacienteConsultorio" class="numero-turno">
-                </div>
-
-                <!-- Nombre del Paciente -->
-
-            </div>
+            <!-- VIDEO INSTITUCIONAL (siempre en mute) -->
+            @include('partials.video-institucional')
 
         </div>
 
-        <!-- FILA INFERIOR: TABLA HORIZONTAL -->
-        <div class="panel-horizontal">
-
-
+        <!-- MITAD INFERIOR: ÚLTIMOS LLAMADOS (módulos y consultorios) -->
+        <div class="panel-tabla">
             <div class="tabla-horizontal-container">
-                <table class="tabla-horizontal">
+                <table class="tabla-horizontal tabla-fichas">
+                    <colgroup>
+                        <col style="width: 42%">
+                        <col style="width: 38%">
+                        <col style="width: 20%">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>Paciente</th>
-                            <th>ubicación</th>
+                            <th>Ubicación</th>
                             <th>Hora</th>
                         </tr>
                     </thead>
@@ -313,6 +71,8 @@
             </p>
         </div>
     </div>
+
+    @include('partials.aviso-cambio')
 
     <!-- Audio con autoplay y muted inicial -->
     <!-- Audio con autoplay y muted inicial para garantizar carga -->

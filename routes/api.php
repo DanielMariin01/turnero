@@ -57,3 +57,6 @@ Route::get('/qz/certificate', [QZTrayController::class, 'getCertificate']);
 Route::post('/qz/sign', [QZTrayController::class, 'signMessage']);
 
 Route::get('/qz/test', [QZTrayController::class, 'test']);
+
+//API DE VIDEOS INSTITUCIONALES QUE SE MUESTRAN EN LAS PANTALLAS
+Route::get('/videos-institucionales', [\App\Http\Controllers\Api\VideoInstitucionalController::class, 'index']);
