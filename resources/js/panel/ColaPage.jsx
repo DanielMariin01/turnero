@@ -69,7 +69,7 @@ export default function ColaPage({ panel }) {
         setEnviando(false);
 
         if (r.ok) {
-            avisar(`${def.acciones[accion].texto}: ${turno.turno}`);
+            avisar(`${def.acciones[accion].texto}: ${def.mostrar_turno ? turno.turno : turno.paciente}`);
             setModal(null);
             cargar();
         } else if (r.status === 409) {
@@ -131,9 +131,9 @@ export default function ColaPage({ panel }) {
                         return (
                             <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
                                 <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
-                                    <div className="text-submenu font-semibold text-gray-400">Turno</div>
-                                    <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
-                                    <div className="mt-0.5 text-submenu text-gray-500" title={def.etiqueta_hora}>
+                                    {def.mostrar_turno && <div className="text-submenu font-semibold text-gray-400">Turno</div>}
+                                    {def.mostrar_turno && <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>}
+                                    <div className={`text-submenu ${def.mostrar_turno ? 'mt-0.5 text-gray-500' : 'font-semibold text-primario'}`} text-gray-500" title={def.etiqueta_hora}>
                                         {formatoHora(t.hora)}
                                     </div>
                                 </div>
@@ -185,7 +185,7 @@ export default function ColaPage({ panel }) {
             {modal && (
                 <Modal titulo={accionModal.texto} icono={accionModal.icono} onCerrar={() => setModal(null)}>
                     <p className="mb-4 flex items-center gap-2 text-cuerpo font-semibold text-tinta">
-                        <span className="rounded-full bg-primario-claro px-2.5 py-0.5 text-submenu text-primario">{modal.turno.turno}</span>
+                        {def.mostrar_turno && <span className="rounded-full bg-primario-claro px-2.5 py-0.5 text-submenu text-primario">{modal.turno.turno}</span>}
                         {modal.turno.paciente}
                     </p>
 

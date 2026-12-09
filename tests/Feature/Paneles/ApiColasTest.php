@@ -51,6 +51,16 @@ class ApiColasTest extends PruebaTurnos
         }
     }
 
+    public function test_solo_algunos_paneles_ocultan_el_numero_de_turno(): void
+    {
+        $esperado = ['urgencias' => true, 'consulta-medica-urgencias' => false, 'consulta-medica-prepagada' => false,
+            'consultorio-urgencias' => true, 'oncologia' => false, 'pedir-cita' => true];
+
+        foreach ($esperado as $panel => $mostrar) {
+            $this->assertSame($mostrar, $this->getJson("/panel/api/colas/$panel/turnos")->json('definicion.mostrar_turno'), $panel);
+        }
+    }
+
     public function test_oncologia_lista_y_llama(): void
     {
         $modulo = $this->crearModulo('oncologia');

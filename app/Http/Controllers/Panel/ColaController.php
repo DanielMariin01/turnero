@@ -80,6 +80,7 @@ class ColaController extends Controller
                 'titulo' => $def['titulo'],
                 'subtitulo' => $def['subtitulo'],
                 'icono' => $def['icono'],
+                'mostrar_turno' => $def['mostrar_turno'],
                 'sondeo' => $def['sondeo'],
                 'etiqueta_hora' => $def['etiqueta_hora'],
                 'estado_campo' => $def['estado'],
@@ -179,7 +180,7 @@ class ColaController extends Controller
                 'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
         ];
 
-        $base = ['urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+        $base = ['mostrar_turno' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
 
         return match ($panel) {
             'urgencias' => array_merge($base, [
@@ -198,13 +199,13 @@ class ColaController extends Controller
                 ],
             ]),
             'consulta-medica-urgencias' => array_merge($base, [
-                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind',
+                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
             ]),
             'consulta-medica-prepagada' => array_merge($base, [
-                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety',
+                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),
@@ -218,7 +219,7 @@ class ColaController extends Controller
                     'ejecutar' => fn ($t, $v) => $u->llamarDesdeConsultorio($t, (int) $v)]],
             ]),
             'oncologia' => array_merge($base, [
-                'titulo' => 'Oncología', 'subtitulo' => 'Turnos de quimioterapia de hoy', 'icono' => 'vaccines',
+                'titulo' => 'Oncología', 'subtitulo' => 'Turnos de quimioterapia de hoy', 'icono' => 'vaccines', 'mostrar_turno' => false,
                 'cola' => fn ($q) => ColasDeTurnos::oncologia($q),
                 'acciones' => ['llamar_enespera' => $llamarEnEspera('oncologia'), 'rellamar' => $volver(['llamado', 'llamado_facturar']), 'Finalizar' => $finalizar()],
             ]),

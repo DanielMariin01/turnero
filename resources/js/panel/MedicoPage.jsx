@@ -65,7 +65,7 @@ export default function MedicoPage() {
 
             <div className="mb-5 flex flex-wrap gap-3">
                 <div className="w-full sm:w-72">
-                    <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente o turno" />
+                    <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente" />
                 </div>
                 <div className="w-full sm:w-64">
                     <Selector icono="meeting_room" valor={consultorio} onCambio={setConsultorio} vacio="Todos los consultorios" opciones={consultorios.map((c) => ({ valor: String(c.id), texto: c.nombre }))} />
@@ -79,10 +79,6 @@ export default function MedicoPage() {
                     {visibles.map((t) => (
                         <article key={t.id} className="flex flex-col gap-3 rounded-cabecera border-l-4 border-primario bg-white p-4 shadow-cabecera">
                             <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                    <div className="text-submenu font-semibold text-gray-400">Turno</div>
-                                    <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
-                                </div>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-secundario-claro px-3 py-1 text-submenu font-semibold text-secundario">
                                     <Icono nombre="meeting_room" tamano={14} />
                                     {t.consultorio ?? '-'}
