@@ -1,0 +1,218 @@
+import { useCallback, useMemo, useState } from 'react';
+import { api, mensajeDeError } from './api';
+import { useSondeo } from './hooks';
+import { Boton, Buscador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
+
+/**
+ * Pantalla genérica de cola de turnos: sirve a urgencias, consulta médica (urgencias y prepagada),
+ * consultorio de urgencias, oncología y pedir cita. El servidor dice qué botones existen,
+ * qué formulario pide cada uno y en qué estado aparece (ver ColaController).
+ */
+const TONOS_BOTON = { primario: 'primario', ambar: 'ambar', exito: 'verde', peligro: 'rojo', neutro: 'borde' };
+
+const ESTADOS = {
+    en_espera: { texto: 'En espera', tono: 'ambar', icono: 'hourglass_empty', borde: 'border-amber-600' },
+    pendiente: { texto: 'Pendiente', tono: 'ambar', icono: 'hourglass_empty', borde: 'border-amber-600' },
+    llamado: { texto: 'Llamado', tono: 'verde', icono: 'campaign', borde: 'border-green-600' },
+    asignado: { texto: 'Asignado', tono: 'verde', icono: 'meeting_room', borde: 'border-green-600' },
+    facturar: { texto: 'Por facturar', tono: 'acento', icono: 'receipt_long', borde: 'border-acento' },
+    llamado_facturar: { texto: 'Llamado a facturar', tono: 'acento', icono: 'campaign', borde: 'border-acento' },
+    atendido: { texto: 'Atendido', tono: 'verde', icono: 'task_alt', borde: 'border-green-600' },
+};
+const PRIORIDADES = { Alta: 'rojo', Media: 'ambar', Baja: 'verde' };
+const TRIAGE = { 1: 'rojo', 2: 'ambar', 3: 'ambar' };
+
+export default function ColaPage({ panel }) {
+    const avisar = useAvisos();
+    const [turnos, setTurnos] = useState([]);
+    const [def, setDef] = useState(null);
+    const [cargando, setCargando] = useState(true);
+    const [actualizado, setActualizado] = useState('');
+    const [busqueda, setBusqueda] = useState('');
+    const [modal, setModal] = useState(null); // { turno, accion }
+    const [valor, setValor] = useState('');
+    const [error, setError] = useState('');
+    const [enviando, setEnviando] = useState(false);
+    const [fallo, setFallo] = useState('');
+
+    const url = `/panel/api/colas/${panel}`;
+
+    const cargar = useCallback(async () => {
+        setCargando(true);
+        const r = await api(`${url}/turnos`);
+        if (r.ok) {
+            setTurnos(r.datos.data);
+            setDef(r.datos.definicion);
+            setActualizado(horaActual());
+            setFallo('');
+        } else {
+            setFallo(mensajeDeError(r));
+        }
+        setCargando(false);
+    }, [url]);
+
+    // Misma frecuencia que el panel de Filament de cada módulo.
+    useSondeo(cargar, (def?.sondeo ?? 10) * 1000, [url]);
+
+    const visibles = useMemo(() => {
+        const q = busqueda.trim().toLowerCase();
+        if (!q) return turnos;
+        return turnos.filter((t) => [t.documento, t.paciente, t.contrato, t.ventanilla, t.consultorio, t.turno].some((v) => (v ?? '').toString().toLowerCase().includes(q)));
+    }, [turnos, busqueda]);
+
+    const contar = (...estados) => turnos.filter((t) => estados.includes(t.estado)).length;
+
+    const ejecutar = async (turno, accion, cuerpo) => {
+        setEnviando(true);
+        setError('');
+        const r = await api(`${url}/turnos/${turno.id}/${accion}`, { method: 'POST', body: cuerpo });
+        setEnviando(false);
+
+        if (r.ok) {
+            avisar(`${def.acciones[accion].texto}: ${turno.turno}`);
+            setModal(null);
+            cargar();
+        } else if (r.status === 409) {
+            avisar(mensajeDeError(r), 'error');
+            setModal(null);
+            cargar();
+        } else {
+            setError(mensajeDeError(r));
+        }
+    };
+
+    const pulsar = (turno, accion) => {
+        const a = def.acciones[accion];
+        if (!a.campo && !a.confirmar) return ejecutar(turno, accion);
+        setValor('');
+        setError('');
+        setModal({ turno, accion });
+    };
+
+    const enviarModal = () => {
+        const a = def.acciones[modal.accion];
+        if (a.campo && !valor) return setError('Selecciona una opción.');
+        const esTexto = a.campo?.opciones.some((o) => isNaN(Number(o.id)) || o.id.trim() !== String(Number(o.id)));
+        ejecutar(modal.turno, modal.accion, a.campo ? { [a.campo.nombre]: esTexto ? valor : Number(valor) } : undefined);
+    };
+
+    if (fallo && !def) return <p className="font-asap text-red-600">{fallo}</p>;
+    if (!def) return <p className="font-asap text-gray-500">Cargando…</p>;
+
+    const accionModal = modal && def.acciones[modal.accion];
+
+    return (
+        <section>
+            <EncabezadoPagina
+                icono={def.icono}
+                titulo={def.titulo}
+                subtitulo={`${def.subtitulo} · se actualiza solo cada ${def.sondeo >= 60 ? 'minuto' : `${def.sondeo} segundos`}`}
+                actualizado={actualizado}
+                cargando={cargando}
+                onRecargar={cargar}
+            />
+
+            <div className="mb-5 grid grid-cols-2 gap-3 desk:grid-cols-4">
+                <Resumen tono="primario" icono="groups" titulo="Total en cola" valor={turnos.length} />
+                <Resumen tono="ambar" icono="hourglass_empty" titulo="En espera" valor={contar('en_espera', 'pendiente')} />
+                <Resumen tono="verde" icono="campaign" titulo="Llamados" valor={contar('llamado', 'llamado_facturar', 'asignado')} />
+            </div>
+
+            <div className="mb-5 w-full sm:w-80">
+                <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente, documento o turno" />
+            </div>
+
+            {visibles.length === 0 ? (
+                <SinTurnos texto={cargando ? 'Cargando turnos…' : 'No hay turnos en la cola'} />
+            ) : (
+                <div className="space-y-3">
+                    {visibles.map((t) => {
+                        const estado = ESTADOS[t.estado] ?? { texto: t.estado ?? '-', tono: 'gris', icono: 'help', borde: 'border-gray-300' };
+                        return (
+                            <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
+                                <div className="w-24 flex-shrink-0 text-center">
+                                    <div className="text-submenu font-semibold text-gray-400">Turno</div>
+                                    <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
+                                    <div className="mt-0.5 text-submenu text-gray-500" title={def.etiqueta_hora}>
+                                        {formatoHora(t.hora)}
+                                    </div>
+                                </div>
+
+                                <div className="min-w-0 flex-1 basis-60">
+                                    <h3 className="truncate text-lg font-bold text-tinta">{t.paciente}</h3>
+                                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-submenu text-gray-500">
+                                        <Dato icono="badge">{t.documento ?? '-'}</Dato>
+                                        {t.contrato && <Dato icono="business">{t.contrato}</Dato>}
+                                        {t.ventanilla && <Dato icono="support_agent">{t.ventanilla}</Dato>}
+                                        {t.consultorio && <Dato icono="meeting_room">{t.consultorio}</Dato>}
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {t.triage != null && (
+                                        <Etiqueta tono={TRIAGE[Number(t.triage)] ?? 'gris'} icono="monitor_heart">
+                                            Triage {t.triage}
+                                        </Etiqueta>
+                                    )}
+                                    {t.prioridad && (
+                                        <Etiqueta tono={PRIORIDADES[t.prioridad]} icono="flag">
+                                            {t.prioridad}
+                                        </Etiqueta>
+                                    )}
+                                    <Etiqueta tono={estado.tono} icono={estado.icono}>
+                                        {estado.texto}
+                                    </Etiqueta>
+                                    {t.admisiones && def.estado_campo !== 'estado_admisiones' && (
+                                        <Etiqueta tono="gris" icono="badge">
+                                            Admisiones: {t.admisiones}
+                                        </Etiqueta>
+                                    )}
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                    {t.acciones.map((id) => (
+                                        <Boton key={id} pequeno tono={TONOS_BOTON[def.acciones[id].tono]} icono={def.acciones[id].icono} onClick={() => pulsar(t, id)}>
+                                            {def.acciones[id].texto}
+                                        </Boton>
+                                    ))}
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
+
+            {modal && (
+                <Modal titulo={accionModal.texto} icono={accionModal.icono} onCerrar={() => setModal(null)}>
+                    <p className="mb-4 flex items-center gap-2 text-cuerpo font-semibold text-tinta">
+                        <span className="rounded-full bg-primario-claro px-2.5 py-0.5 text-submenu text-primario">{modal.turno.turno}</span>
+                        {modal.turno.paciente}
+                    </p>
+
+                    {accionModal.campo ? (
+                        <Selector
+                            etiqueta={accionModal.campo.etiqueta}
+                            valor={valor}
+                            onCambio={setValor}
+                            opciones={accionModal.campo.opciones.map((o) => ({ valor: String(o.id), texto: o.nombre }))}
+                            autoFocus
+                        />
+                    ) : (
+                        <p className="text-cuerpo">{accionModal.confirmar}</p>
+                    )}
+
+                    {error && <p className="mt-2 text-submenu text-red-600">{error}</p>}
+
+                    <div className="mt-6 flex justify-end gap-2">
+                        <Boton tono="borde" onClick={() => setModal(null)}>
+                            Volver
+                        </Boton>
+                        <Boton tono={TONOS_BOTON[accionModal.tono]} icono={accionModal.icono} disabled={enviando} onClick={enviarModal}>
+                            {enviando ? 'Guardando…' : accionModal.texto}
+                        </Boton>
+                    </div>
+                </Modal>
+            )}
+        </section>
+    );
+}

@@ -39,6 +39,9 @@ Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson
 
     Route::get('/medico/turnos', [\App\Http\Controllers\Panel\MedicoController::class, 'turnos']);
     Route::post('/medico/turnos/{id}/llamar', [\App\Http\Controllers\Panel\MedicoController::class, 'llamar'])->whereNumber('id');
+
+    Route::get('/colas/{panel}/turnos', [\App\Http\Controllers\Panel\ColaController::class, 'turnos']);
+    Route::post('/colas/{panel}/turnos/{id}/{accion}', [\App\Http\Controllers\Panel\ColaController::class, 'accion'])->whereNumber('id');
 });
 
 Route::get('/{any}', function () {

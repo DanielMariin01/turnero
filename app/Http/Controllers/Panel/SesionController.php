@@ -17,6 +17,12 @@ class SesionController extends Controller
             MedicoResource::canViewAny() ? ['id' => 'medico', 'nombre' => 'Médico'] : null,
         ]));
 
+        foreach (ColaController::PANELES as $id => $nombre) {
+            if (ColaController::recurso($id)::canViewAny()) {
+                $paneles[] = ['id' => $id, 'nombre' => $nombre];
+            }
+        }
+
         return response()->json([
             'nombre' => auth()->user()->name,
             'paneles' => $paneles,

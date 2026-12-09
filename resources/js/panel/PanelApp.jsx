@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './panel.css';
 import { api } from './api';
+import ColaPage from './ColaPage';
 import ConsultaExternaPage from './ConsultaExternaPage';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
@@ -36,7 +37,7 @@ export default function PanelApp() {
                         <Route index element={<Navigate to={`/panel/${sesion.paneles[0].id}`} replace />} />
                         {sesion.paneles.map((p) => {
                             const Pagina = PAGINAS[p.id];
-                            return <Route key={p.id} path={p.id} element={<Pagina />} />;
+                            return <Route key={p.id} path={p.id} element={Pagina ? <Pagina /> : <ColaPage key={p.id} panel={p.id} />} />;
                         })}
                         <Route path="*" element={<Navigate to="/panel" replace />} />
                     </Route>

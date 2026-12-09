@@ -59,7 +59,7 @@ class ApiPanelTest extends PruebaTurnos
         $this->assertSame(['medico'], array_column($r->json('paneles'), 'id'));
 
         $this->actingAs($this->usuarioConRol('admisiones_urgencias'));
-        $this->getJson('/panel/api/yo')->assertOk()->assertJsonPath('paneles', []);
+        $this->assertSame(['urgencias'], array_column($this->getJson('/panel/api/yo')->assertOk()->json('paneles'), 'id'));
     }
 
     public function test_lista_de_consulta_externa_con_acciones_disponibles(): void

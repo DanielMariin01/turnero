@@ -10,6 +10,12 @@ import { Icono } from './ui';
 const MENU = [
     { id: 'consulta-externa', texto: 'Turnos consulta externa', icono: 'event_note' },
     { id: 'medico', texto: 'Médico', icono: 'medical_services' },
+    { id: 'urgencias', texto: 'Urgencias (admisiones)', icono: 'emergency' },
+    { id: 'consulta-medica-urgencias', texto: 'Consulta médica urgencias', icono: 'stethoscope' },
+    { id: 'consulta-medica-prepagada', texto: 'Consulta médica prepagada', icono: 'health_and_safety' },
+    { id: 'consultorio-urgencias', texto: 'Consultorio urgencias', icono: 'local_hospital' },
+    { id: 'oncologia', texto: 'Oncología', icono: 'vaccines' },
+    { id: 'pedir-cita', texto: 'Pedir cita', icono: 'edit_calendar' },
 ];
 
 const inicial = (nombre) => (nombre || '?').trim().charAt(0).toUpperCase();

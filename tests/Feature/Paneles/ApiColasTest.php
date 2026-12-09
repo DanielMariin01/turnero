@@ -1,0 +1,137 @@
+<?php
+
+namespace Tests\Feature\Paneles;
+
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\Support\PruebaTurnos;
+
+/** API genérica de colas (/panel/api/colas/{panel}): permisos, lista, acciones, conflictos y validación. */
+class ApiColasTest extends PruebaTurnos
+{
+    private function usuarioConRol(string $rol): User
+    {
+        Role::findOrCreate($rol, 'web');
+        $u = User::create(['name' => "Usuario $rol", 'cedula' => (string) random_int(10000, 99999), 'password' => 'x12345678', 'activo' => true]);
+        $u->assignRole($rol);
+
+        return $u;
+    }
+
+    public function test_panel_inexistente_404_y_sin_sesion_401(): void
+    {
+        $this->getJson('/panel/api/colas/inventado/turnos')->assertStatus(404);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/panel/api/colas/oncologia/turnos')->assertStatus(401);
+    }
+
+    public function test_cada_panel_exige_su_rol(): void
+    {
+        $roles = [
+            'urgencias' => 'admisiones_urgencias', 'consulta-medica-urgencias' => 'medico_consulta_urgencias',
+            'consulta-medica-prepagada' => 'medico_consulta_prepagada', 'consultorio-urgencias' => 'medico_urgencias',
+            'oncologia' => 'Quimioterapia', 'pedir-cita' => 'admisiones_oncologia',
+        ];
+
+        foreach ($roles as $panel => $rol) {
+            $this->actingAs($this->usuarioConRol($rol));
+            $this->getJson("/panel/api/colas/$panel/turnos")->assertOk();
+            foreach (array_diff_key($roles, [$panel => 1]) as $otro => $_) {
+                $this->getJson("/panel/api/colas/$otro/turnos")->assertStatus(403);
+            }
+        }
+    }
+
+    public function test_yo_lista_los_paneles_nuevos_del_admin(): void
+    {
+        $ids = array_column($this->getJson('/panel/api/yo')->json('paneles'), 'id');
+        foreach (['urgencias', 'consulta-medica-urgencias', 'consulta-medica-prepagada', 'consultorio-urgencias', 'oncologia', 'pedir-cita'] as $panel) {
+            $this->assertContains($panel, $ids);
+        }
+    }
+
+    public function test_oncologia_lista_y_llama(): void
+    {
+        $modulo = $this->crearModulo('oncologia');
+        $turno = $this->crearTurno(['motivo' => 'oncologia']);
+
+        $r = $this->getJson('/panel/api/colas/oncologia/turnos')->assertOk();
+        $this->assertSame([$turno->id_turno], array_column($r->json('data'), 'id'));
+        $this->assertSame(['llamar_enespera'], $r->json('data.0.acciones'));
+        $this->assertSame([$modulo], array_column($r->json('definicion.acciones.llamar_enespera.campo.opciones'), 'id'));
+
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$turno->id_turno}/llamar_enespera", [])->assertStatus(422);
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$turno->id_turno}/llamar_enespera", ['fk_modulo' => $modulo])->assertOk()->assertJsonPath('estado', 'llamado');
+        $this->assertSame($this->admin->id, (int) $turno->refresh()->fk_users_llamado);
+
+        // Ya no está en espera: no se puede llamar otra vez.
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$turno->id_turno}/llamar_enespera", ['fk_modulo' => $modulo])->assertStatus(409);
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$turno->id_turno}/Finalizar")->assertOk();
+        $this->assertSame('atendido', $turno->refresh()->estado);
+    }
+
+    public function test_no_se_puede_actuar_sobre_turnos_de_otro_panel(): void
+    {
+        $modulo = $this->crearModulo('oncologia');
+        $ajeno = $this->crearTurno(['motivo' => 'Pedir Cita']);
+
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$ajeno->id_turno}/llamar_enespera", ['fk_modulo' => $modulo])->assertStatus(404);
+        $this->postJson("/panel/api/colas/oncologia/turnos/{$ajeno->id_turno}/inventada")->assertStatus(404);
+    }
+
+    public function test_pedir_cita_cancelar_valida_el_motivo(): void
+    {
+        $turno = $this->crearTurno(['motivo' => 'Pedir Cita', 'estado' => 'llamado']);
+        $url = "/panel/api/colas/pedir-cita/turnos/{$turno->id_turno}/cancelar";
+
+        $this->postJson($url, ['observaciones' => 'motivo_falso'])->assertStatus(422);
+        $this->postJson($url, ['observaciones' => 'turno_doble'])->assertOk();
+        $this->assertSame('no_atendido', $turno->refresh()->estado);
+    }
+
+    public function test_urgencias_admisiones_flujo_completo(): void
+    {
+        $modulo = $this->crearModulo('urgencias');
+        $turno = $this->crearTurno(['motivo' => 'urgencias', 'estado_admisiones' => 'pendiente']);
+        $base = "/panel/api/colas/urgencias/turnos/{$turno->id_turno}";
+
+        $r = $this->getJson('/panel/api/colas/urgencias/turnos')->assertOk();
+        $this->assertSame(['llamar_admisiones', 'cancelar'], $r->json('data.0.acciones'));
+
+        $this->postJson("$base/llamar_admisiones", ['fk_modulo' => $modulo])->assertOk()->assertJsonPath('estado', 'llamado');
+        $this->postJson("$base/finalizar_admisiones")->assertOk();
+
+        $turno->refresh();
+        $this->assertSame('atendido', $turno->estado_admisiones);
+        $this->assertSame('pendiente', $turno->estado_consulta_medica);
+    }
+
+    public function test_consulta_medica_prepagada_llama_con_consultorio(): void
+    {
+        $consultorio = $this->crearConsultorio('consulta_medica_urgencias');
+        $turno = $this->crearTurno([
+            'motivo' => 'urgencias', 'estado_admisiones' => 'llamado', 'estado_consulta_medica' => 'pendiente',
+            'hora_ingreso_consulta_medica' => '08:30:00', 'contrato_nit' => '37209',
+        ]);
+
+        $this->postJson("/panel/api/colas/consulta-medica-prepagada/turnos/{$turno->id_turno}/llamar_consulta", ['fk_consultorio_consulta' => $consultorio])->assertOk();
+        $turno->refresh();
+        $this->assertSame('atendido', $turno->estado_consulta_medica);
+        $this->assertSame($this->admin->id, (int) $turno->fk_users_llamado);
+
+        // El mismo turno no aparece en la cola de urgencias (contrato prepagado).
+        $this->postJson("/panel/api/colas/consulta-medica-urgencias/turnos/{$turno->id_turno}/cancelar", ['observaciones' => 'otro'])->assertStatus(404);
+    }
+
+    public function test_consultorio_urgencias_llama_y_rechaza_consultorio_de_otra_area(): void
+    {
+        $bueno = $this->crearConsultorio('urgencias');
+        $malo = $this->crearConsultorio('consulta_externa');
+        $turno = $this->crearTurno(['motivo' => 'urgencias', 'estado' => 'asignado']);
+        $url = "/panel/api/colas/consultorio-urgencias/turnos/{$turno->id_turno}/llamar";
+
+        $this->postJson($url, ['fk_consultorio' => $malo])->assertStatus(422);
+        $this->postJson($url, ['fk_consultorio' => $bueno])->assertOk()->assertJsonPath('estado', 'llamado_medico');
+    }
+}

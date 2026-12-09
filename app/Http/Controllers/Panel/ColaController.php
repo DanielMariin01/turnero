@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Filament\Resources\ConsultaMedicaPrepagadaResource;
+use App\Filament\Resources\ConsultaMedicaUrgenciasResource;
+use App\Filament\Resources\ConsultorioUrgenciasResource;
+use App\Filament\Resources\OncologiaResource;
+use App\Filament\Resources\PedirCitaResource;
+use App\Filament\Resources\UrgenciasResource;
+use App\Http\Controllers\Controller;
+use App\Models\Consultorio;
+use App\Models\Modulo;
+use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
+use App\Services\Turnos\GestionTurno;
+use App\Services\Turnos\GestionTurnoUrgencias;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * API de los paneles de cola restantes (urgencias, consulta médica, consultorio de urgencias,
+ * oncología y pedir cita). Cada panel replica su recurso de Filament: quién entra (canViewAny),
+ * qué turnos ve y en qué estado se permite cada acción.
+ */
+class ColaController extends Controller
+{
+    /** Ids de los paneles que atiende este controlador (los usa también SesionController). */
+    public const PANELES = [
+        'urgencias' => 'Urgencias (admisiones)',
+        'consulta-medica-urgencias' => 'Consulta médica urgencias',
+        'consulta-medica-prepagada' => 'Consulta médica prepagada',
+        'consultorio-urgencias' => 'Consultorio urgencias',
+        'oncologia' => 'Oncología',
+        'pedir-cita' => 'Pedir cita',
+    ];
+
+    private const MOTIVOS_URGENCIAS = ['turno_doble' => 'Turno doble', 'no_atiende_llamado' => 'No atiende al llamado', 'otro' => 'Otro motivo'];
+
+    /** Recurso de Filament que define quién puede entrar a cada panel. */
+    public static function recurso(string $panel): ?string
+    {
+        return [
+            'urgencias' => UrgenciasResource::class,
+            'consulta-medica-urgencias' => ConsultaMedicaUrgenciasResource::class,
+            'consulta-medica-prepagada' => ConsultaMedicaPrepagadaResource::class,
+            'consultorio-urgencias' => ConsultorioUrgenciasResource::class,
+            'oncologia' => OncologiaResource::class,
+            'pedir-cita' => PedirCitaResource::class,
+        ][$panel] ?? null;
+    }
+
+    public function turnos(string $panel): JsonResponse
+    {
+        $def = $this->definicion($panel);
+        $consulta = ($def['cola'])(Turno::query())->with($def['con'])->orderBy($def['orden']);
+
+        $turnos = $consulta->get()->map(fn (Turno $t) => [
+            'id' => $t->id_turno,
+            'turno' => $t->numero_turno,
+            'documento' => $t->paciente?->numero_documento,
+            'paciente' => $def['urgencias']
+                ? ($t->paciente_urgencias ?: '-')
+                : ($t->paciente ? trim($t->paciente->nombre . ' ' . $t->paciente->apellido) : '-'),
+            'contrato' => $def['urgencias'] ? $t->contrato_nombre : null,
+            'triage' => $def['urgencias'] ? $t->nivel_triage : null,
+            'prioridad' => $def['urgencias'] ? null : $t->prioridad_texto,
+            'estado' => $t->{$def['estado']},
+            'admisiones' => $def['urgencias'] ? $t->estado_admisiones : null,
+            'ventanilla' => $t->modulo?->nombre,
+            'consultorio' => ($t->consultorioConsulta ?? $t->consultorio)?->nombre,
+            'hora' => $t->{$def['hora']},
+            'acciones' => $this->accionesDisponibles($def, $t),
+        ]);
+
+        return response()->json([
+            'data' => $turnos,
+            'definicion' => [
+                'titulo' => $def['titulo'],
+                'subtitulo' => $def['subtitulo'],
+                'icono' => $def['icono'],
+                'sondeo' => $def['sondeo'],
+                'etiqueta_hora' => $def['etiqueta_hora'],
+                'estado_campo' => $def['estado'],
+                'urgencias' => $def['urgencias'],
+                'acciones' => collect($def['acciones'])->map(fn ($a) => [
+                    'texto' => $a['texto'],
+                    'icono' => $a['icono'],
+                    'tono' => $a['tono'],
+                    'confirmar' => $a['confirmar'] ?? null,
+                    'campo' => $this->campo($a),
+                ])->all(),
+            ],
+        ]);
+    }
+
+    public function accion(Request $request, string $panel, int $id, string $accion): JsonResponse
+    {
+        $def = $this->definicion($panel);
+        abort_unless(isset($def['acciones'][$accion]), 404);
+        $a = $def['acciones'][$accion];
+
+        // Solo se puede actuar sobre turnos que el panel muestra.
+        $turno = ($def['cola'])(Turno::query())->where('id_turno', $id)->firstOrFail();
+
+        if (! $this->estadoPermite($a, $turno)) {
+            return response()->json(['message' => 'El turno cambió de estado; actualiza la lista.', 'estado' => $turno->{$def['estado']}], 409);
+        }
+
+        $valor = null;
+        if (isset($a['campo'])) {
+            $valor = $request->validate([$a['campo']['nombre'] => array_merge(['required'], $this->reglaCampo($a['campo']))])[$a['campo']['nombre']];
+        }
+
+        ($a['ejecutar'])($turno, $valor);
+
+        return response()->json(['ok' => true, 'estado' => $turno->refresh()->{$def['estado']}]);
+    }
+
+    /* ───────── apoyo ───────── */
+
+    private function estadoPermite(array $accion, Turno $turno): bool
+    {
+        return in_array($turno->{$accion['campo_estado']}, $accion['estados'], true);
+    }
+
+    private function accionesDisponibles(array $def, Turno $turno): array
+    {
+        return array_keys(array_filter($def['acciones'], fn ($a) => $this->estadoPermite($a, $turno)));
+    }
+
+    private function reglaCampo(array $campo)
+    {
+        return isset($campo['motivos'])
+            ? [Rule::in(array_keys($campo['motivos']))]
+            : ['integer', Rule::exists($campo['tabla'], $campo['pk'])->where('area', $campo['area'])];
+    }
+
+    /** Lo que el formulario del botón necesita (lista de opciones). */
+    private function campo(array $accion): ?array
+    {
+        $c = $accion['campo'] ?? null;
+        if (! $c) {
+            return null;
+        }
+
+        $opciones = isset($c['motivos'])
+            ? collect($c['motivos'])->map(fn ($texto, $id) => ['id' => (string) $id, 'nombre' => $texto])->values()
+            : ($c['tabla'] === 'modulo' ? Modulo::class : Consultorio::class)::where('area', $c['area'])->get([$c['pk'] . ' as id', 'nombre']);
+
+        return ['nombre' => $c['nombre'], 'etiqueta' => $c['etiqueta'], 'opciones' => $opciones];
+    }
+
+    private function definicion(string $panel): array
+    {
+        $recurso = self::recurso($panel);
+        abort_unless($recurso, 404);
+        abort_unless($recurso::canViewAny(), 403, 'No tienes permiso para este panel.');
+
+        $g = app(GestionTurno::class);
+        $u = app(GestionTurnoUrgencias::class);
+
+        $modulo = fn (string $area) => ['nombre' => 'fk_modulo', 'etiqueta' => 'Módulo', 'tabla' => 'modulo', 'pk' => 'id_modulo', 'area' => $area];
+        $motivos = fn (array $m) => ['nombre' => 'observaciones', 'etiqueta' => 'Motivo de cancelación', 'motivos' => $m];
+
+        $llamarEnEspera = fn (string $area) => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['en_espera'],
+            'campo' => $modulo($area), 'ejecutar' => fn ($t, $v) => $g->llamarEnEspera($t, (int) $v)];
+        $volver = fn (array $estados, string $campo = 'estado') => ['texto' => 'Volver a llamar', 'icono' => 'replay', 'tono' => 'ambar', 'campo_estado' => $campo, 'estados' => $estados,
+            'ejecutar' => fn ($t) => $g->volverALlamar($t)];
+        $finalizar = fn () => ['texto' => 'Finalizar atención', 'icono' => 'task_alt', 'tono' => 'neutro', 'campo_estado' => 'estado', 'estados' => ['llamado'],
+            'confirmar' => '¿Está seguro de finalizar la atención?', 'ejecutar' => fn ($t) => $g->finalizarAtencion($t)];
+
+        $consultaMedica = fn (bool $registrarUsuario) => [
+            'llamar_consulta' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado_consulta_medica', 'estados' => ['pendiente'],
+                'campo' => ['nombre' => 'fk_consultorio_consulta', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'consulta_medica_urgencias'],
+                'ejecutar' => fn ($t, $v) => $u->llamarConsultaMedica($t, (int) $v, $registrarUsuario)],
+            'cancelar' => ['texto' => 'Cancelar turno', 'icono' => 'cancel', 'tono' => 'peligro', 'campo_estado' => 'estado_consulta_medica', 'estados' => ['pendiente'],
+                'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
+        ];
+
+        $base = ['urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+
+        return match ($panel) {
+            'urgencias' => array_merge($base, [
+                'titulo' => 'Urgencias · Admisiones', 'subtitulo' => 'Pacientes de urgencias en admisiones', 'icono' => 'emergency',
+                'urgencias' => true, 'sondeo' => 10, 'estado' => 'estado_admisiones', 'hora' => 'hora_ingreso_cola', 'orden' => 'hora_ingreso_cola', 'etiqueta_hora' => 'Esperando desde',
+                'cola' => fn ($q) => ColasDeTurnos::urgenciasAdmisiones($q),
+                'acciones' => [
+                    'llamar_admisiones' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado_admisiones', 'estados' => ['pendiente'],
+                        'campo' => ['nombre' => 'fk_modulo', 'etiqueta' => 'Ventanilla', 'tabla' => 'modulo', 'pk' => 'id_modulo', 'area' => 'urgencias'],
+                        'ejecutar' => fn ($t, $v) => $u->llamarAdmisiones($t, (int) $v)],
+                    'finalizar_admisiones' => ['texto' => 'Enviar a consulta médica', 'icono' => 'arrow_circle_right', 'tono' => 'exito', 'campo_estado' => 'estado_admisiones', 'estados' => ['llamado'],
+                        'confirmar' => '¿Confirmas que ya terminaste el proceso administrativo de este paciente?', 'ejecutar' => fn ($t) => $u->finalizarAdmisiones($t)],
+                    'rellamar_admisiones' => $volver(['llamado'], 'estado_admisiones'),
+                    'cancelar' => ['texto' => 'Cancelar turno', 'icono' => 'cancel', 'tono' => 'peligro', 'campo_estado' => 'estado_admisiones', 'estados' => ['pendiente', 'llamado'],
+                        'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_ADMISIONES), 'ejecutar' => fn ($t, $v) => $u->cancelarAdmisiones($t, $v)],
+                ],
+            ]),
+            'consulta-medica-urgencias' => array_merge($base, [
+                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'stethoscope',
+                'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
+                'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
+                'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
+            ]),
+            'consulta-medica-prepagada' => array_merge($base, [
+                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety',
+                'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
+                'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
+                'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),
+            ]),
+            'consultorio-urgencias' => array_merge($base, [
+                'titulo' => 'Consultorio · Urgencias', 'subtitulo' => 'Pacientes asignados a consultorio de urgencias', 'icono' => 'local_hospital',
+                'urgencias' => true, 'sondeo' => 5, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'con' => ['paciente', 'consultorio'],
+                'cola' => fn ($q) => ColasDeTurnos::consultorioUrgencias($q),
+                'acciones' => ['llamar' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['asignado'],
+                    'campo' => ['nombre' => 'fk_consultorio', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'urgencias'],
+                    'ejecutar' => fn ($t, $v) => $u->llamarDesdeConsultorio($t, (int) $v)]],
+            ]),
+            'oncologia' => array_merge($base, [
+                'titulo' => 'Oncología', 'subtitulo' => 'Turnos de quimioterapia de hoy', 'icono' => 'vaccines',
+                'cola' => fn ($q) => ColasDeTurnos::oncologia($q),
+                'acciones' => ['llamar_enespera' => $llamarEnEspera('oncologia'), 'rellamar' => $volver(['llamado', 'llamado_facturar']), 'Finalizar' => $finalizar()],
+            ]),
+            'pedir-cita' => array_merge($base, [
+                'titulo' => 'Pedir cita', 'subtitulo' => 'Admisiones de oncología · turnos de hoy', 'icono' => 'edit_calendar',
+                'cola' => fn ($q) => ColasDeTurnos::pedirCita($q),
+                'acciones' => [
+                    'llamar_enespera' => $llamarEnEspera('oncologia'),
+                    'rellamar' => $volver(['llamado']),
+                    'cancelar' => ['texto' => 'Cancelar', 'icono' => 'cancel', 'tono' => 'peligro', 'campo_estado' => 'estado', 'estados' => ['llamado', 'llamado_facturar'],
+                        'campo' => $motivos(GestionTurno::MOTIVOS_CANCELACION_PEDIR_CITA), 'ejecutar' => fn ($t, $v) => $g->cancelar($t, $v)],
+                    'Finalizar' => $finalizar(),
+                ],
+            ]),
+        };
+    }
+}
