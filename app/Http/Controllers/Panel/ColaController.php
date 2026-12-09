@@ -59,6 +59,10 @@ class ColaController extends Controller
         if ($def['prioridad_especial']) {
             $consulta->orderByDesc('prioridad_especial');
         }
+        // Consulta médica: triage 1 y 2 tienen prioridad (primero el 1, luego el 2) y el resto va por hora de ingreso.
+        if ($def['prioridad_triage']) {
+            $consulta->orderByRaw("CASE nivel_triage WHEN '1' THEN 0 WHEN '2' THEN 1 ELSE 2 END");
+        }
         $consulta->orderBy($def['orden']);
 
         $turnos = $consulta->get()->map(fn (Turno $t) => [
@@ -71,7 +75,7 @@ class ColaController extends Controller
             'contrato' => $def['urgencias'] ? $t->contrato_nombre : null,
             'triage' => $def['urgencias'] ? $t->nivel_triage : null,
             'prioridad' => $def['urgencias'] ? null : $t->prioridad_texto,
-            'prioridad_especial' => $def['prioridad_especial'] ? (bool) $t->prioridad_especial : null,
+            'prioridad_especial' => $def['prioridad_especial'] ? (bool) $t->prioridad_especial : ($def['prioridad_triage'] ? in_array((int) $t->nivel_triage, [1, 2], true) : null),
             'estado' => $t->{$def['estado']},
             'admisiones' => $def['urgencias'] ? $t->estado_admisiones : null,
             'ventanilla' => $t->modulo?->nombre,
@@ -187,7 +191,7 @@ class ColaController extends Controller
                 'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
         ];
 
-        $base = ['prioridad_especial' => false, 'mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+        $base = ['prioridad_especial' => false, 'prioridad_triage' => false, 'mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
 
         return match ($panel) {
             'urgencias' => array_merge($base, [
@@ -206,13 +210,13 @@ class ColaController extends Controller
                 ],
             ]),
             'consulta-medica-urgencias' => array_merge($base, [
-                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false, 'mostrar_estado' => false,
+                'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false, 'mostrar_estado' => false, 'prioridad_triage' => true,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
             ]),
             'consulta-medica-prepagada' => array_merge($base, [
-                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false, 'mostrar_estado' => false,
+                'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false, 'mostrar_estado' => false, 'prioridad_triage' => true,
                 'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),

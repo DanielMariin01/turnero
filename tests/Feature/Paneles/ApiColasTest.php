@@ -154,6 +154,31 @@ class ApiColasTest extends PruebaTurnos
         $this->assertNull($this->getJson('/panel/api/colas/oncologia/turnos')->json('data.0.prioridad_especial'));
     }
 
+    public function test_consulta_medica_pone_primero_triage_1_y_2(): void
+    {
+        $base = ['motivo' => 'urgencias', 'estado_admisiones' => 'llamado', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => 'OTRA-EPS'];
+        $t3 = $this->crearTurno($base + ['nivel_triage' => '3', 'hora_ingreso_consulta_medica' => '07:00:00']);
+        $t2 = $this->crearTurno($base + ['nivel_triage' => '2', 'hora_ingreso_consulta_medica' => '09:00:00']);
+        $t1 = $this->crearTurno($base + ['nivel_triage' => '1', 'hora_ingreso_consulta_medica' => '10:00:00']);
+        $sin = $this->crearTurno($base + ['hora_ingreso_consulta_medica' => '06:00:00']);
+
+        $r = $this->getJson('/panel/api/colas/consulta-medica-urgencias/turnos')->assertOk();
+
+        $this->assertSame([$t1->id_turno, $t2->id_turno, $sin->id_turno, $t3->id_turno], array_column($r->json('data'), 'id'));
+        $this->assertSame([true, true, false, false], array_column($r->json('data'), 'prioridad_especial'));
+    }
+
+    public function test_prepagada_tambien_prioriza_triage_1_y_2(): void
+    {
+        $base = ['motivo' => 'urgencias', 'estado_admisiones' => 'llamado', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => '37209'];
+        $normal = $this->crearTurno($base + ['nivel_triage' => '4', 'hora_ingreso_consulta_medica' => '07:00:00']);
+        $urgente = $this->crearTurno($base + ['nivel_triage' => '2', 'hora_ingreso_consulta_medica' => '11:00:00']);
+
+        $r = $this->getJson('/panel/api/colas/consulta-medica-prepagada/turnos')->assertOk();
+
+        $this->assertSame([$urgente->id_turno, $normal->id_turno], array_column($r->json('data'), 'id'));
+    }
+
     public function test_consultorio_urgencias_llama_y_rechaza_consultorio_de_otra_area(): void
     {
         $bueno = $this->crearConsultorio('urgencias');
