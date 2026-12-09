@@ -71,5 +71,5 @@ Detalle completo en la skill `.claude/skills/diseno-turnero/SKILL.md`. Es el mis
 - `shadow-submenu`: `0 2px 4px 2px rgba(0,0,0,.09)`.
 
 ## Inicio de sesión
-- El ingreso es solo con número de documento (`users.cedula`), sin contraseña; entra si existe y está activo. Diseño copiado del Portal Corporativo.
+- El ingreso es con número de documento (`users.cedula`); entra si existe y está activo. Solo los usuarios con rol `admin` deben además escribir su contraseña (segundo paso). Diseño copiado del Portal Corporativo.
 - Las migraciones de usuarios/auditoría (`area`, correo opcional, `auditoria_llamados`) NO se ejecutan contra el MySQL de producción sin autorización expresa.

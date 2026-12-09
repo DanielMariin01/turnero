@@ -3,22 +3,35 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Models\User;
+use App\Support\AreaDeTrabajo;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Facades\Filament;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Pages\Auth\Login;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Ingreso solo con número de documento (sin contraseña), con el diseño del portal corporativo.
  * Entra únicamente si el documento existe en users y el usuario está activo.
+ * Los administradores (rol admin) deben además escribir su contraseña.
  */
 class LoginDocumento extends Login
 {
     protected static string $view = 'filament.login.documento';
 
     protected static string $layout = 'filament.login.layout';
+
+    /** Se vuelve true cuando el documento es de un administrador y falta su contraseña. */
+    public bool $requierePassword = false;
+
+    /** Si cambian el documento, se vuelve al primer paso. */
+    public function updatedDataCedula(): void
+    {
+        $this->requierePassword = false;
+        $this->data['password'] = null;
+    }
 
     public function mount(): void
     {
@@ -60,6 +73,23 @@ class LoginDocumento extends Login
 
         if (($usuario instanceof FilamentUser) && ! $usuario->canAccessPanel(Filament::getCurrentPanel())) {
             $this->throwFailureValidationException();
+        }
+
+        if ($usuario->roles->contains('name', AreaDeTrabajo::ROL_ADMINISTRADOR)) {
+            $password = (string) ($this->data['password'] ?? '');
+
+            if (! $this->requierePassword || $password === '') {
+                // Primer paso de un administrador: se pide la contraseña.
+                $this->requierePassword = true;
+
+                return null;
+            }
+
+            if (! Hash::check($password, $usuario->password)) {
+                throw ValidationException::withMessages([
+                    'data.password' => 'La contraseña es incorrecta.',
+                ]);
+            }
         }
 
         Filament::auth()->login($usuario);
