@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\MedicoResource\Pages;
 use App\Filament\Resources\MedicoResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
 use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -29,10 +30,7 @@ class MedicoResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->hoy()
-            ->where('estado', 'asignado')
-            ->where('motivo', '!=', 'urgencias');   // ⬅️ agregada
+        return ColasDeTurnos::medico(parent::getEloquentQuery());
     }
 
     //public static function getNavigationBadge(): ?string

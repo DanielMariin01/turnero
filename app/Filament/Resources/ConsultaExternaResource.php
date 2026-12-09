@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ConsultaExternaResource\Pages;
 use App\Models\Turno;
+use App\Services\Turnos\ColasDeTurnos;
 use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -36,10 +37,7 @@ class ConsultaExternaResource extends Resource
      ============================================ */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->hoy()
-            ->whereIn('estado', ['en_espera', 'llamado', 'facturar', 'llamado_facturar'])
-            ->whereIn('motivo', ['consulta externa', 'pendiente para facturar', 'laboratorio'])
+        return ColasDeTurnos::consultaExterna(parent::getEloquentQuery())
             ->with(['paciente', 'modulo', 'consultorio']);
     }
 
@@ -314,23 +312,7 @@ class ConsultaExternaResource extends Resource
                             ->noSearchResultsMessage('No se encontraron resultados.')
                             ->required()
                             ->searchable()
-                            ->options([
-                                'laboratorios' => 'Laboratorios',
-                                'imagenes' => 'Imagenes',
-                                'oncologia' => 'Oncología',
-                                'no_atiende_llamado_facturar' => 'No atiende llamado para facturar',
-                                'no_atiende_llamado_historia' => 'No atiende llamado para historia clínica',
-                                'con_cita_posterior' => 'Con cita posterior',
-                                'error_de_agendamiento' => 'Error de agendamiento',
-                                'turno_doble' => 'Turno doble',
-                                'perdio_cita' => 'Perdió cita',
-                                'sin_autorizacion ' => 'Sin autorizacion',
-                                'procedimiento_no_QX' => 'Procedimiento no QX',
-                                'paciente_erroneo' => 'Paciente erróneo',
-                                'Cirugia' => 'Cirugía',
-                                'Informacion' => 'Información',
-                                'otro' => 'Otro motivo',
-                            ])
+                            ->options(GestionTurno::MOTIVOS_CANCELACION_CONSULTA_EXTERNA)
                             ->columnSpanFull(),
                     ])
                     ->action(function (Turno $record, array $data) {

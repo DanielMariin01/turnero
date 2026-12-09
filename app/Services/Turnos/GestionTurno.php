@@ -11,6 +11,25 @@ use App\Models\Turno;
  */
 class GestionTurno
 {
+    /** Motivos de cancelación de consulta externa (clave guardada => texto). Las claves se conservan tal cual estaban. */
+    public const MOTIVOS_CANCELACION_CONSULTA_EXTERNA = [
+        'laboratorios' => 'Laboratorios',
+        'imagenes' => 'Imagenes',
+        'oncologia' => 'Oncología',
+        'no_atiende_llamado_facturar' => 'No atiende llamado para facturar',
+        'no_atiende_llamado_historia' => 'No atiende llamado para historia clínica',
+        'con_cita_posterior' => 'Con cita posterior',
+        'error_de_agendamiento' => 'Error de agendamiento',
+        'turno_doble' => 'Turno doble',
+        'perdio_cita' => 'Perdió cita',
+        'sin_autorizacion ' => 'Sin autorizacion',
+        'procedimiento_no_QX' => 'Procedimiento no QX',
+        'paciente_erroneo' => 'Paciente erróneo',
+        'Cirugia' => 'Cirugía',
+        'Informacion' => 'Información',
+        'otro' => 'Otro motivo',
+    ];
+
     /** Llama a un turno que está en espera y le asigna el módulo. */
     public function llamarEnEspera(Turno $turno, int $moduloId): Turno
     {
