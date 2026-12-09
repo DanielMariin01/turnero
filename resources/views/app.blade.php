@@ -328,6 +328,14 @@
         var sonidoListo = false;
         var ultimoTurnoConsultorio = null;
 
+        function reproducirSonido() {
+            audio.muted = false;
+            audio.currentTime = 0;
+            audio.play().catch(function(err) {
+                console.error('Error reproduciendo audio:', err);
+            });
+        }
+
         // ============================================
         // FUNCIÓN 3: OBTENER TURNO ACTUAL DE CONSULTORIO
         // ============================================
@@ -405,18 +413,8 @@
         // 🔊 Intentar cargar audio automáticamente al inicio
         window.addEventListener('load', function() {
             audio.load();
-            audio.muted = true;
-
-            // Intentar reproducir (algunos navegadores lo permiten)
-            audio.play().then(function() {
-                console.log('Audio activado automáticamente');
-                sonidoListo = true;
-                audio.pause();
-                audio.currentTime = 0;
-            }).catch(function() {
-                console.log('Audio requiere interacción del usuario');
-                // El sonido se activará en el primer clic
-            });
+            audio.muted = false; // ya no depende del truco de mute/play/pause
+            sonidoListo = true;
         });
 
         // Activar audio con cualquier clic en la página
@@ -460,12 +458,9 @@
                         turnoAnterior.llamado_en !== data.llamado_en &&
                         data.llamado_en !== null;
 
-                    if ((cambioTurno || rellamado) && sonidoListo) {
+                    if (cambioTurno || rellamado) {
                         console.log('Nuevo llamado detectado - Reproduciendo sonido');
-                        audio.currentTime = 0;
-                        audio.play().catch(function(err) {
-                            console.error('Error reproduciendo audio:', err);
-                        });
+                        reproducirSonido();
                     }
 
 
@@ -533,8 +528,15 @@
                             var tdUbicacion = document.createElement('td');
                             var ubicacion = '-';
 
+                            // Si fue llamado a admisiones/facturar, mostrar el módulo (ya salió del consultorio)
+                            var aModulo = (t.estado === 'llamado' || t.estado === 'llamado_facturar') &&
+                                ((t.modulo && t.modulo.nombre) || t.fk_modulo);
+
+                            if (aModulo) {
+                                ubicacion = (t.modulo && t.modulo.nombre) ? t.modulo.nombre : 'Módulo ' + t.fk_modulo;
+                            }
                             // Priorizar Consultorio si existe
-                            if (t.consultorio && typeof t.consultorio === 'object' && t.consultorio.nombre) {
+                            else if (t.consultorio && typeof t.consultorio === 'object' && t.consultorio.nombre) {
                                 ubicacion = t.consultorio.nombre;
                             } else if (t.consultorio && typeof t.consultorio === 'string') {
                                 ubicacion = t.consultorio;
