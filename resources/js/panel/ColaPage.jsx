@@ -133,7 +133,7 @@ export default function ColaPage({ panel }) {
                                 <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
                                     {def.mostrar_turno && <div className="text-submenu font-semibold text-gray-400">Turno</div>}
                                     {def.mostrar_turno && <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>}
-                                    <div className={`text-submenu ${def.mostrar_turno ? 'mt-0.5 text-gray-500' : 'font-semibold text-primario'}`} text-gray-500" title={def.etiqueta_hora}>
+                                    <div className={`text-submenu ${def.mostrar_turno ? 'mt-0.5 text-gray-500' : 'font-semibold text-primario'}`} title={def.etiqueta_hora}>
                                         {formatoHora(t.hora)}
                                     </div>
                                 </div>
