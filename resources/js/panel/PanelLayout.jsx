@@ -27,6 +27,8 @@ export default function PanelLayout({ sesion }) {
 
     const permitidos = new Set(sesion.paneles.map((p) => p.id));
     const items = MENU.filter((i) => permitidos.has(i.id));
+    // En móvil y tablet: hasta 4 paneles van en barra de pestañas; con más, en menú hamburguesa.
+    const muchos = items.length > 4;
 
     useEffect(() => {
         const alTeclear = (e) => {
@@ -54,7 +56,7 @@ export default function PanelLayout({ sesion }) {
             {/* Menú lateral: carril de íconos (cerrado) o con etiquetas (abierto) */}
             <aside
                 aria-label="Menú principal"
-                className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden desk:flex bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'w-64' : 'w-16'}`}
+                className={`fixed inset-y-0 left-0 z-40 flex-col overflow-hidden bg-primario-800 text-white shadow-xl transition-all duration-300 ease-in-out ${abierto ? 'flex w-64 max-w-[85vw]' : 'hidden w-16 desk:flex'}`}
             >
                 <div className="relative flex h-20 flex-shrink-0 items-center justify-center border-b border-primario-700">
                     {abierto && (
@@ -98,7 +100,7 @@ export default function PanelLayout({ sesion }) {
                 <header className="sticky top-0 z-20 border-b border-gray-100 bg-white shadow-cabecera">
                     <div className="mx-auto flex h-16 max-w-portal items-center justify-between gap-2 px-3 sm:h-20 sm:px-4 desk:px-10">
                         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                            <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className="hidden text-gray-500 desk:block transition-colors hover:text-primario">
+                            <button type="button" onClick={() => setAbierto(true)} aria-label="Abrir menú" className={`${muchos ? 'block' : 'hidden desk:block'} text-gray-500 transition-colors hover:text-primario`}>
                                 <Icono nombre="menu" tamano={28} />
                             </button>
                             <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto min-w-0 object-contain sm:h-14" />
@@ -123,13 +125,13 @@ export default function PanelLayout({ sesion }) {
                     </div>
                 </header>
 
-                <main className="mx-auto max-w-portal px-3 py-4 pb-24 sm:px-4 sm:py-6 sm:pb-24 desk:px-10 desk:pb-6">
+                <main className={`mx-auto max-w-portal px-3 py-4 sm:px-4 sm:py-6 desk:px-10 desk:pb-6 ${muchos ? '' : 'pb-24 sm:pb-24'}`}>
                     <Outlet />
                 </main>
             </div>
 
-            {/* Barra de pestañas (móvil y tablet): reemplaza al menú lateral */}
-            <nav aria-label="Menú principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-primario-700 bg-primario-800 pb-[env(safe-area-inset-bottom)] shadow-submenu desk:hidden">
+            {/* Barra de pestañas (móvil y tablet, hasta 4 paneles): reemplaza al menú lateral */}
+            {!muchos && <nav aria-label="Menú principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-primario-700 bg-primario-800 pb-[env(safe-area-inset-bottom)] shadow-submenu desk:hidden">
                 <ul className="panel-sin-barra flex overflow-x-auto">
                     {items.map((i) => (
                         <li key={i.id} className="min-w-[84px] flex-1">
@@ -145,7 +147,7 @@ export default function PanelLayout({ sesion }) {
                         </li>
                     ))}
                 </ul>
-            </nav>
+            </nav>}
         </div>
     );
 }
