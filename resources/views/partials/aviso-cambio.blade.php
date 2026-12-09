@@ -28,7 +28,17 @@
         padding: 2vh 1vw;
     }
 
+    .aviso-tarjeta {
+        position: relative;
+    }
+
+    /* La etiqueta (solo "Módulo") va fija arriba para no desplazar el contenido de la tarjeta;
+       así el módulo y el consultorio quedan alineados cuando salen juntos. */
     .aviso-tarjeta .aviso-etiqueta {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
         font-size: 6vh;
         font-weight: 800;
         letter-spacing: 0.15em;

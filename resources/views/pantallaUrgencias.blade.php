@@ -18,7 +18,7 @@
         <!-- MITAD SUPERIOR: tarjetas (módulo y consultorio) + video -->
         <div class="fila-superior">
 
-            <div class="col-izquierda tarjetas-grandes">
+            <div class="col-izquierda tarjetas-grandes con-turno">
 
                 <!-- TARJETA MÓDULO (admisiones) -->
                 <div class="tarjeta" data-aviso="Módulo">
@@ -29,7 +29,7 @@
                 </div>
 
                 <!-- TARJETA CONSULTORIO (triage / consulta médica) -->
-                <div class="tarjeta" data-aviso="Consultorio">
+                <div class="tarjeta">
                     <div class="tarjeta-cuerpo">
                         <p id="numeroTurnoConsultorio" class="dato-turno">-</p>
                         <p id="tituloConsultorioPanel" class="dato-ubicacion">Consultorio</p>

@@ -90,12 +90,14 @@
     .fila-superior {
         display: grid;
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: minmax(0, 1fr); /* la fila no crece por el contenido: nunca invade la tabla */
         gap: 1.2vw;
     }
 
     .col-izquierda {
         display: grid;
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: minmax(0, 1fr);
         gap: 1.2vw;
     }
 
@@ -105,6 +107,7 @@
         border-radius: 2px; /* xs */
         border: 0.3vh solid var(--primario);
         overflow: hidden;
+        min-height: 0;
         display: flex;
         flex-direction: column;
     }
@@ -126,6 +129,7 @@
     .tarjeta-cuerpo {
         flex: 1;
         min-height: 0;
+        overflow: hidden;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -231,6 +235,20 @@
     .tarjetas-grandes .dato-paciente {
         font-size: 5.2vh;
         -webkit-line-clamp: 3;
+    }
+
+    /* Urgencias: la tarjeta del consultorio muestra además el número de turno, así que va más compacta */
+    .con-turno .dato-turno {
+        font-size: 6vh;
+        padding: 0.6vh 1.2vw;
+    }
+
+    .con-turno .tarjeta-cuerpo {
+        gap: 1vh;
+    }
+
+    .con-turno .dato-paciente {
+        font-size: 4.6vh;
     }
 
     /* Tabla "fichas" (consulta externa): cada celda en color primario, redondeada y separada */

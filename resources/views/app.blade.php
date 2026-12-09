@@ -29,7 +29,7 @@
                 </div>
 
                 <!-- TARJETA CONSULTORIO -->
-                <div class="tarjeta" data-aviso="Consultorio">
+                <div class="tarjeta">
                     <div class="tarjeta-cuerpo">
                         <p id="numeroTurnoConsultorio" class="dato-turno" style="display: none;">-</p>
                         <p id="nombreConsultorio" class="dato-ubicacion">-</p>
