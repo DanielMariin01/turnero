@@ -174,8 +174,9 @@ class ApiPanelTest extends PruebaTurnos
     {
         $turno = $this->crearTurno(['estado' => 'asignado']);
 
-        $this->postJson("/panel/api/medico/turnos/{$turno->id_turno}/facturar")->assertClientError();
-        $this->postJson("/panel/api/medico/turnos/{$turno->id_turno}/cancelar")->assertClientError();
+        // 404 o 405 (la ruta comodín de la web hace que responda 405): lo importante es que no se ejecuta.
+        $this->assertContains($this->postJson("/panel/api/medico/turnos/{$turno->id_turno}/facturar")->getStatusCode(), [404, 405]);
+        $this->assertContains($this->postJson("/panel/api/medico/turnos/{$turno->id_turno}/cancelar")->getStatusCode(), [404, 405]);
         $this->assertSame('asignado', $turno->refresh()->estado);
     }
 }
