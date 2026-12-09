@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ConsultaExternaResource\Pages;
 use App\Models\Turno;
+use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -198,16 +199,9 @@ class ConsultaExternaResource extends Resource
                             ->required()
                             ->placeholder('Seleccione un módulo'),
                     ])
-                    ->before(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'llamado',
-                            'hora_llamado' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-                        Notification::make()->title('Turno llamado')->success()->send();
-                    })
                     ->action(function (Turno $record, array $data) {
-                        $record->update(['fk_modulo' => $data['fk_modulo']]);
+                        app(GestionTurno::class)->llamarEnEspera($record, (int) $data['fk_modulo']);
+                        Notification::make()->title('Turno llamado')->success()->send();
                         Notification::make()
                             ->title('Paciente Llamado')
                             ->body("Turno asignado correctamente")
@@ -238,16 +232,9 @@ class ConsultaExternaResource extends Resource
                             ->required()
                             ->placeholder('Seleccione un módulo'),
                     ])
-                    ->before(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'llamado_facturar',
-                            'hora_llamado_facturar' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
-                        Notification::make()->title('Turno llamado')->success()->send();
-                    })
                     ->action(function (Turno $record, array $data) {
-                        $record->update(['fk_modulo' => $data['fk_modulo']]);
+                        app(GestionTurno::class)->llamarAFacturar($record, (int) $data['fk_modulo']);
+                        Notification::make()->title('Turno llamado')->success()->send();
                         Notification::make()
                             ->title('Paciente Llamado')
                             ->body("Turno asignado correctamente")
@@ -278,12 +265,7 @@ class ConsultaExternaResource extends Resource
                             ->required(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'asignado',
-                            //'hora' => now()->format('H:i:s'),
-                            'hora_atendido' => now()->format('H:i:s'),
-                            'fk_consultorio' => $data['fk_consultorio']
-                        ]);
+                        app(GestionTurno::class)->asignarConsultorio($record, (int) $data['fk_consultorio']);
 
                         Notification::make()
                             ->title('Consultorio asignado')
@@ -309,9 +291,7 @@ class ConsultaExternaResource extends Resource
 
                     //->requiresConfirmation()
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'llamado_en' => now(),
-                        ]);
+                        app(GestionTurno::class)->volverALlamar($record);
                     }),
 
 
@@ -354,11 +334,7 @@ class ConsultaExternaResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->action(function (Turno $record, array $data) {
-                        $record->update([
-                            'estado' => 'no_atendido',
-                            'observaciones' => $data['observaciones'],
-                            //'hora' => now()->format('H:i:s'),
-                        ]);
+                        app(GestionTurno::class)->cancelar($record, $data['observaciones']);
 
                         Notification::make()
                             ->title('Turno cancelado')
@@ -384,11 +360,7 @@ class ConsultaExternaResource extends Resource
                     ->modalDescription('¿Está seguro de finalizar la atención?')
                     ->modalSubmitActionLabel('Guardar')
                     ->action(function (Turno $record) {
-                        $record->update([
-                            'estado' => 'atendido',
-                            //'hora' => now()->format('H:i:s'),
-                            'hora_finalizacion' => now()->format('H:i:s'),
-                        ]);
+                        app(GestionTurno::class)->finalizarAtencion($record);
 
                         Notification::make()
                             ->title('Turno atendido')

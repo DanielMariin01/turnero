@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\MedicoResource\Pages;
 use App\Filament\Resources\MedicoResource\RelationManagers;
 use App\Models\Turno;
+use App\Services\Turnos\GestionTurno;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -119,25 +120,7 @@ class MedicoResource extends Resource
                     ->action(function (Turno $record) {
 
 
-                        // ========================================
-                        // PASO 2: Cambiar el turno ANTERIOR del mismo consultorio a "facturar"
-                        // ========================================
-                        Turno::where('fk_consultorio', $record->fk_consultorio)
-                            ->where('estado', 'llamado_medico')
-                            ->where('motivo', '!=', 'urgencias')   // ⬅️ agregada
-                            ->whereDate('fecha', today())
-                            ->update([
-                                'estado' => 'facturar',
-                                'motivo' => 'pendiente para facturar',
-                            ]);
-                        // ========================================
-                        // PASO 3: Llamar al turno actual
-                        // ========================================
-                        $record->update([
-                            'estado' => 'llamado_medico',
-                            'hora_llamado_medico' => now()->format('H:i:s'),
-                            'fk_users_llamado' => auth()->id(),
-                        ]);
+                        app(GestionTurno::class)->llamarComoMedico($record);
 
                         // ========================================
                         // PASO 4: Notificar éxito
