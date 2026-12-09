@@ -26,7 +26,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(\App\Filament\Pages\Auth\LoginDocumento::class)
             ->topNavigation()
             ->favicon(asset('imagenes/logo.png'))
             ->brandLogo(asset('imagenes/logo.png'))

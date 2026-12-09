@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Observers\TurnoLlamadoObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy(TurnoLlamadoObserver::class)]
 class Turno extends Model
 {
 

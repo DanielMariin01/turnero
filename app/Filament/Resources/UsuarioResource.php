@@ -21,6 +21,14 @@ class UsuarioResource extends Resource
     protected static ?string $label = 'Usuarios ';
        protected static ?string $navigationGroup = 'Administración';
 
+    public const AREAS = [
+        'urgencias' => 'Urgencias',
+        'consulta_externa' => 'Consulta externa',
+        'quimioterapia' => 'Quimioterapia',
+        'admisiones_oncologia' => 'Admisiones oncología',
+        'administracion' => 'Administración',
+    ];
+
 
 
     
@@ -37,27 +45,25 @@ public static function form(Form $form): Form
             Forms\Components\Section::make('Información del usuario')
                 ->schema([
                     Forms\Components\TextInput::make('name')
-                        ->label('Nombre')
+                        ->label('Nombre completo')
                         ->required()
                         ->maxLength(255),
 
                     Forms\Components\TextInput::make('cedula')
-                        ->label('Cedula')
-                
+                        ->label('Número de documento')
                         ->unique(ignoreRecord: true)
+                        ->numeric()
                         ->maxLength(15)
                         ->required(),
 
-                    Forms\Components\TextInput::make('email')
-                        ->label('Correo electrónico')
-                        ->email()
-                        ->unique(ignoreRecord: true)
+                    Forms\Components\Select::make('area')
+                        ->label('Área')
+                        ->options(self::AREAS)
                         ->required(),
-               
 
 
                     Forms\Components\Select::make('roles')
-                        ->label('Roles')
+                        ->label('Rol')
                         ->relationship('roles', 'name')
                         ->multiple()
                         ->preload()
@@ -98,18 +104,18 @@ public static function form(Form $form): Form
                 ->searchable(),
 
     Tables\Columns\TextColumn::make('cedula')
-                ->label('Cedula')
+                ->label('Documento')
                 ->sortable()
                 ->searchable(),
 
-            Tables\Columns\TextColumn::make('email')
-                ->label('Correo electrónico')
-                ->sortable()
-                ->searchable(),
+            Tables\Columns\TextColumn::make('area')
+                ->label('Área')
+                ->formatStateUsing(fn ($state) => self::AREAS[$state] ?? $state)
+                ->sortable(),
         
 
             Tables\Columns\TextColumn::make('roles.name')
-                ->label('Roles')
+                ->label('Rol')
                 ->sortable()
                 ->wrap()
                 ->getStateUsing(fn($record) => $record->roles->pluck('name')->join(', ')),

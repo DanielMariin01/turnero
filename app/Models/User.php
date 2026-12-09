@@ -51,7 +51,8 @@ class User extends Authenticatable
         'email',
         'password',
         'activo',
-        'cedula'
+        'cedula',
+        'area',
     ];
 
     /**
