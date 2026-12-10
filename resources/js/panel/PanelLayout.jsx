@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { cerrarSesion } from './api';
-import { Icono } from './ui';
+import { Icono, UsuarioContexto } from './ui';
 
 /**
  * Menú lateral estilo AuroraQ: un carril de íconos siempre visible que se expande con la hamburguesa.
@@ -154,7 +154,9 @@ export default function PanelLayout({ sesion, onCambiarConsultorio }) {
                 </header>
 
                 <main className={`mx-auto max-w-portal px-3 py-4 sm:px-4 sm:py-6 desk:px-10 desk:pb-6 ${muchos ? '' : 'pb-24 sm:pb-24'}`}>
-                    <Outlet />
+                    <UsuarioContexto.Provider value={sesion.nombre}>
+                        <Outlet />
+                    </UsuarioContexto.Provider>
                 </main>
             </div>
 

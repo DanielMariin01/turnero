@@ -52,8 +52,7 @@ export default function MedicoPage() {
         <section>
             <EncabezadoPagina
                 icono="medical_services"
-                titulo="Médico"
-                subtitulo="Pacientes asignados a consultorio · se actualiza solo cada 5 segundos"
+                area="Consulta externa"
                 actualizado={actualizado}
                 cargando={cargando}
                 onRecargar={cargar}

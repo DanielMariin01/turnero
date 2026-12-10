@@ -105,8 +105,7 @@ export default function ColaPage({ panel }) {
         <section>
             <EncabezadoPagina
                 icono={def.icono}
-                titulo={def.titulo}
-                subtitulo={`${def.subtitulo} · se actualiza solo cada ${def.sondeo >= 60 ? 'minuto' : `${def.sondeo} segundos`}`}
+                area={def.titulo}
                 actualizado={actualizado}
                 cargando={cargando}
                 onRecargar={cargar}

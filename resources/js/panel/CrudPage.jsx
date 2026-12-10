@@ -100,7 +100,7 @@ export default function CrudPage({ recurso }) {
 
     return (
         <section>
-            <EncabezadoPagina icono={def.icono} titulo={def.titulo} subtitulo={`Administración · ${datos.length} registrados`} actualizado={actualizado} cargando={cargando} onRecargar={cargar}>
+            <EncabezadoPagina icono={def.icono} area={`Administración · ${def.titulo} · ${datos.length} registrados`} actualizado={actualizado} cargando={cargando} onRecargar={cargar}>
                 <Boton icono="add" onClick={() => abrir(null)}>
                     Nuevo {def.singular}
                 </Boton>

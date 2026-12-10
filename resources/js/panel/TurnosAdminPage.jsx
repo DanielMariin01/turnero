@@ -113,8 +113,7 @@ export default function TurnosAdminPage({ panel }) {
         <section>
             <EncabezadoPagina
                 icono={esHistorial ? 'history' : 'assessment'}
-                titulo={esHistorial ? 'Historial de turnos' : 'Reportes'}
-                subtitulo={`${esHistorial ? 'Consulta y corrige los turnos' : 'Todos los turnos con sus horas de atención'} · ${paginacion.total} turnos`}
+                area={`Administración · ${esHistorial ? 'Historial' : 'Reportes'} · ${paginacion.total} turnos`}
                 actualizado=""
                 cargando={cargando}
                 onRecargar={cargar}

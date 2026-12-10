@@ -113,8 +113,7 @@ export default function ConsultaExternaPage() {
         <section>
             <EncabezadoPagina
                 icono="event_note"
-                titulo="Turnos de consulta externa"
-                subtitulo="Turnos de hoy · se actualiza solo cada minuto"
+                area="Consulta externa · Admisiones"
                 actualizado={actualizado}
                 cargando={cargando}
                 onRecargar={cargar}

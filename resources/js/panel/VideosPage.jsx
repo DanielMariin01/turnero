@@ -102,7 +102,7 @@ export default function VideosPage() {
 
     return (
         <section>
-            <EncabezadoPagina icono="movie" titulo="Videos institucionales" subtitulo="Se muestran en las pantallas de turnos, en este orden" actualizado={actualizado} cargando={cargando} onRecargar={cargar}>
+            <EncabezadoPagina icono="movie" area="Administración · Videos institucionales" actualizado={actualizado} cargando={cargando} onRecargar={cargar}>
                 <Boton icono="upload" onClick={() => abrir(null)}>
                     Subir video
                 </Boton>

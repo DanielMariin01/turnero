@@ -161,16 +161,21 @@ export function Buscador({ valor, onCambio, placeholder }) {
 }
 
 /** Encabezado de página: ícono, título, subtítulo, hora de la última actualización y botón de recarga. */
-export function EncabezadoPagina({ icono, titulo, subtitulo, actualizado, cargando, onRecargar, children }) {
+/** Nombre de quien ingresó; lo entrega PanelLayout y encabeza todos los módulos. */
+export const UsuarioContexto = createContext('');
+
+export function EncabezadoPagina({ icono, area, actualizado, cargando, onRecargar, children }) {
+    const usuario = useContext(UsuarioContexto);
+
     return (
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-cabecera bg-primario-claro text-primario">
                     <Icono nombre={icono} tamano={28} />
                 </span>
-                <div>
-                    <h1 className="text-xl font-bold leading-6 text-primario">{titulo}</h1>
-                    <p className="text-submenu text-gray-500">{subtitulo}</p>
+                <div className="min-w-0">
+                    <h1 className="break-words text-xl font-bold leading-6 text-primario">{usuario}</h1>
+                    <p className="text-submenu text-gray-500">{area}</p>
                 </div>
             </div>
 
