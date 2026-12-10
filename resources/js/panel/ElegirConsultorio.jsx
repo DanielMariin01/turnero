@@ -64,7 +64,7 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
                                             onClick={() => elegir(c.id)}
                                             aria-label={c.nombre}
                                             aria-pressed={elegido}
-                                            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center text-white shadow-cabecera transition hover:-translate-y-0.5 hover:shadow-submenu hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primario-300 ${COLORES[i % COLORES.length]} ${elegido ? 'ring-4 ring-tinta ring-offset-2' : ''}`}
+                                            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center text-white shadow-cabecera transition hover:-translate-y-0.5 hover:shadow-submenu hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primario-800 ${COLORES[i % COLORES.length]} ${elegido ? 'ring-4 ring-tinta ring-offset-2' : ''}`}
                                         >
                                             <Icono nombre={elegido ? 'check_circle' : 'meeting_room'} tamano={24} />
                                             {numero ? (
