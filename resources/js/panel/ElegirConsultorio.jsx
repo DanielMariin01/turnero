@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { api, cerrarSesion, mensajeDeError } from './api';
-import { Boton, Icono, useAvisos } from './ui';
+import { Boton, Cargador, Icono, useAvisos } from './ui';
 
 /** "Consultorio 4" se muestra como un 4 grande (como el número de una mesa); los demás, con su nombre. */
 const numeroDe = (nombre) => /^consultorio\s+(\d+)$/i.exec(nombre.trim())?.[1];
+
+// Colores de la paleta del sistema; se alternan entre tarjetas.
+const COLORES = ['bg-primario', 'bg-secundario', 'bg-acento', 'bg-amber-600', 'bg-green-600'];
+
+// La animación se ve al menos este tiempo, aunque el servidor responda antes.
+const ESPERA_MINIMA_MS = 1200;
 
 /** Primera pantalla del médico: tarjetas de los consultorios de su área. */
 export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
@@ -13,12 +19,18 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
 
     const elegir = async (id) => {
         setEnviando(id);
-        const r = await api('/panel/api/consultorio', { method: 'POST', body: { id } });
-        setEnviando(null);
+        const [r] = await Promise.all([
+            api('/panel/api/consultorio', { method: 'POST', body: { id } }),
+            new Promise((listo) => setTimeout(listo, ESPERA_MINIMA_MS)),
+        ]);
 
-        if (r.ok) onElegido(r.datos);
-        else avisar(mensajeDeError(r), 'error');
+        if (r.ok) return onElegido(r.datos);
+
+        setEnviando(null);
+        avisar(mensajeDeError(r), 'error');
     };
+
+    if (enviando !== null) return <Cargador pantalla texto="Ingresando al consultorio…" />;
 
     return (
         <div translate="no" lang="es" className="notranslate min-h-screen bg-gray-50 font-asap text-cuerpo text-tinta">
@@ -42,29 +54,28 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
                             <p className="text-gray-500">No hay consultorios creados en esta área.</p>
                         ) : (
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 desk:grid-cols-6">
-                                {g.consultorios.map((c) => {
+                                {g.consultorios.map((c, i) => {
                                     const numero = numeroDe(c.nombre);
                                     const elegido = actual?.id === c.id;
                                     return (
                                         <button
                                             key={c.id}
                                             type="button"
-                                            disabled={enviando !== null}
                                             onClick={() => elegir(c.id)}
                                             aria-label={c.nombre}
                                             aria-pressed={elegido}
-                                            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-center shadow-cabecera transition hover:-translate-y-0.5 hover:border-primario hover:shadow-submenu focus:outline-none focus-visible:ring-2 focus-visible:ring-primario disabled:opacity-60 ${elegido ? 'border-secundario bg-secundario-claro' : 'border-transparent bg-white'}`}
+                                            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl p-3 text-center text-white shadow-cabecera transition hover:-translate-y-0.5 hover:shadow-submenu hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primario-300 ${COLORES[i % COLORES.length]} ${elegido ? 'ring-4 ring-tinta ring-offset-2' : ''}`}
                                         >
-                                            <Icono nombre="meeting_room" tamano={22} className="text-secundario" />
+                                            <Icono nombre={elegido ? 'check_circle' : 'meeting_room'} tamano={24} />
                                             {numero ? (
                                                 <>
-                                                    <span className="text-submenu font-semibold text-gray-500">Consultorio</span>
-                                                    <span className="text-5xl font-bold leading-none text-primario">{numero}</span>
+                                                    <span className="text-submenu font-semibold">Consultorio</span>
+                                                    <span className="text-5xl font-bold leading-none">{numero}</span>
                                                 </>
                                             ) : (
-                                                <span className="text-lg font-bold leading-tight text-primario">{c.nombre}</span>
+                                                <span className="text-lg font-bold leading-tight">{c.nombre}</span>
                                             )}
-                                            {c.ubicacion && <span className="line-clamp-2 text-submenu text-gray-400">{c.ubicacion}</span>}
+                                            {c.ubicacion && <span className="line-clamp-2 text-submenu">{c.ubicacion}</span>}
                                         </button>
                                     );
                                 })}
