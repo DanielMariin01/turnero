@@ -5,6 +5,7 @@ import { api } from './api';
 import ColaPage from './ColaPage';
 import ConsultaExternaPage from './ConsultaExternaPage';
 import CrudPage from './CrudPage';
+import ElegirConsultorio from './ElegirConsultorio';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
 import TurnosAdminPage from './TurnosAdminPage';
@@ -25,6 +26,7 @@ const TURNOS_ADMIN = ['historial', 'reportes'];
 export default function PanelApp() {
     const [sesion, setSesion] = useState(null);
     const [error, setError] = useState(false);
+    const [cambiando, setCambiando] = useState(false);
 
     useEffect(() => {
         api('/panel/api/yo').then((r) => (r.ok ? setSesion(r.datos) : setError(true)));
@@ -32,6 +34,21 @@ export default function PanelApp() {
 
     if (error) return <p className="p-8 font-asap text-red-600">No se pudo cargar el panel. Recarga la página.</p>;
     if (!sesion) return <Cargador pantalla />;
+
+    // El médico elige consultorio antes de ver su cola (o cuando pide cambiarlo).
+    const { consultorio } = sesion;
+    if (consultorio.requiere && (!consultorio.actual || cambiando)) {
+        const elegido = (nueva) => {
+            window.history.replaceState(null, '', `/panel/${nueva.consultorio.inicio}`);
+            setSesion(nueva);
+            setCambiando(false);
+        };
+        return (
+            <AvisosProveedor>
+                <ElegirConsultorio sesion={sesion} onElegido={elegido} onVolver={consultorio.actual ? () => setCambiando(false) : null} />
+            </AvisosProveedor>
+        );
+    }
 
     if (sesion.paneles.length === 0) {
         return <p className="p-8 font-asap text-tinta">Tu usuario no tiene paneles habilitados en esta versión. Usa el panel de administración.</p>;
@@ -41,7 +58,7 @@ export default function PanelApp() {
         <AvisosProveedor>
             <BrowserRouter>
                 <Routes>
-                    <Route path="/panel" element={<PanelLayout sesion={sesion} />}>
+                    <Route path="/panel" element={<PanelLayout sesion={sesion} onCambiarConsultorio={() => setCambiando(true)} />}>
                         <Route index element={<Navigate to={`/panel/${sesion.paneles[0].id}`} replace />} />
                         {sesion.paneles.map((p) => {
                             const Pagina = PAGINAS[p.id];

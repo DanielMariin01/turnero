@@ -67,9 +67,11 @@ export default function MedicoPage() {
                 <div className="w-full sm:w-72">
                     <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente" />
                 </div>
-                <div className="w-full sm:w-64">
-                    <Selector icono="meeting_room" valor={consultorio} onCambio={setConsultorio} vacio="Todos los consultorios" opciones={consultorios.map((c) => ({ valor: String(c.id), texto: c.nombre }))} />
-                </div>
+                {consultorios.length > 0 && (
+                    <div className="w-full sm:w-64">
+                        <Selector icono="meeting_room" valor={consultorio} onCambio={setConsultorio} vacio="Todos los consultorios" opciones={consultorios.map((c) => ({ valor: String(c.id), texto: c.nombre }))} />
+                    </div>
+                )}
             </div>
 
             {visibles.length === 0 ? (

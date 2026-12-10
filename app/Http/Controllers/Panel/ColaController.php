@@ -15,6 +15,7 @@ use App\Models\Turno;
 use App\Services\Turnos\ColasDeTurnos;
 use App\Services\Turnos\GestionTurno;
 use App\Services\Turnos\GestionTurnoUrgencias;
+use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,8 @@ class ColaController extends Controller
     public function turnos(string $panel): JsonResponse
     {
         $def = $this->definicion($panel);
+        // Pacientes de urgencias aún no tienen consultorio: la cola es compartida y el elegido se usa al llamar.
+        $fijo = ConsultorioDeTrabajo::exigir($panel);
         $consulta = ($def['cola'])(Turno::query())->with($def['con']);
         // Con prioridad especial, los turnos prioritarios van primero y dentro de cada grupo se respeta el orden normal.
         if ($def['prioridad_especial']) {
@@ -101,7 +104,7 @@ class ColaController extends Controller
                     'icono' => $a['icono'],
                     'tono' => $a['tono'],
                     'confirmar' => $a['confirmar'] ?? null,
-                    'campo' => $this->campo($a),
+                    'campo' => $fijo && $this->pideConsultorio($a) ? null : $this->campo($a),
                 ])->all(),
             ],
         ]);
@@ -120,8 +123,9 @@ class ColaController extends Controller
             return response()->json(['message' => 'El turno cambió de estado; actualiza la lista.', 'estado' => $turno->{$def['estado']}], 409);
         }
 
-        $valor = null;
-        if (isset($a['campo'])) {
+        $fijo = ConsultorioDeTrabajo::exigir($panel);
+        $valor = $fijo && $this->pideConsultorio($a) ? $fijo : null;
+        if ($valor === null && isset($a['campo'])) {
             $valor = $request->validate([$a['campo']['nombre'] => array_merge(['required'], $this->reglaCampo($a['campo']))])[$a['campo']['nombre']];
         }
 
@@ -131,6 +135,11 @@ class ColaController extends Controller
     }
 
     /* ───────── apoyo ───────── */
+
+    private function pideConsultorio(array $accion): bool
+    {
+        return ($accion['campo']['tabla'] ?? null) === 'consultorio';
+    }
 
     private function estadoPermite(array $accion, Turno $turno): bool
     {

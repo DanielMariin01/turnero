@@ -39,6 +39,7 @@ class ApiPanelTest extends PruebaTurnos
     public function test_los_roles_de_cada_panel_coinciden_con_filament(): void
     {
         $this->actingAs($this->usuarioConRol('medico'));
+        $this->withSession(['consultorio_trabajo' => $this->crearConsultorio('consulta_externa')]);
         $this->getJson('/panel/api/medico/turnos')->assertOk();
         $this->getJson('/panel/api/consulta-externa/turnos')->assertStatus(403);
 

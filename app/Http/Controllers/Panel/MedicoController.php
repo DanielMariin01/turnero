@@ -8,6 +8,7 @@ use App\Models\Consultorio;
 use App\Models\Turno;
 use App\Services\Turnos\ColasDeTurnos;
 use App\Services\Turnos\GestionTurno;
+use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,8 +28,10 @@ class MedicoController extends Controller
 
         $consulta = ColasDeTurnos::medico(Turno::query())->with(['paciente', 'consultorio']);
 
-        if ($request->filled('fk_consultorio')) {
-            $consulta->where('fk_consultorio', $request->integer('fk_consultorio'));
+        // El médico solo ve su consultorio; quien no elige consultorio puede filtrar.
+        $fijo = ConsultorioDeTrabajo::exigir('medico');
+        if ($fijo || $request->filled('fk_consultorio')) {
+            $consulta->where('fk_consultorio', $fijo ?? $request->integer('fk_consultorio'));
         }
 
         $turnos = $consulta->orderBy('hora')->get()->map(fn (Turno $t) => [
@@ -43,7 +46,7 @@ class MedicoController extends Controller
 
         return response()->json([
             'data' => $turnos,
-            'consultorios' => Consultorio::where('area', 'consulta_externa')->get(['id_consultorio as id', 'nombre']),
+            'consultorios' => $fijo ? [] : Consultorio::where('area', 'consulta_externa')->get(['id_consultorio as id', 'nombre']),
         ]);
     }
 
@@ -51,7 +54,11 @@ class MedicoController extends Controller
     {
         $this->autorizar();
 
-        $turno = ColasDeTurnos::medico(Turno::query())->where('id_turno', $id)->firstOrFail();
+        $fijo = ConsultorioDeTrabajo::exigir('medico');
+        $turno = ColasDeTurnos::medico(Turno::query())
+            ->when($fijo, fn ($q) => $q->where('fk_consultorio', $fijo))
+            ->where('id_turno', $id)
+            ->firstOrFail();
 
         $this->gestion->llamarComoMedico($turno);
 

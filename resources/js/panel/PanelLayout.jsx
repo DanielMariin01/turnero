@@ -26,7 +26,8 @@ const MENU = [
 
 const inicial = (nombre) => (nombre || '?').trim().charAt(0).toUpperCase();
 
-export default function PanelLayout({ sesion }) {
+export default function PanelLayout({ sesion, onCambiarConsultorio }) {
+    const consultorio = sesion.consultorio.actual;
     const [abierto, setAbierto] = useState(false);
     const [usuarioAbierto, setUsuarioAbierto] = useState(false);
     const zonaUsuario = useRef(null);
@@ -119,6 +120,19 @@ export default function PanelLayout({ sesion }) {
                             </button>
                             <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto min-w-0 object-contain sm:h-14" />
                         </div>
+
+                        {consultorio && (
+                            <button
+                                type="button"
+                                onClick={onCambiarConsultorio}
+                                title="Cambiar de consultorio"
+                                className="ml-auto flex min-w-0 items-center gap-2 rounded-full bg-secundario-claro px-3 py-1.5 text-submenu font-semibold text-secundario transition-colors hover:bg-primario-claro"
+                            >
+                                <Icono nombre="meeting_room" tamano={18} />
+                                <span className="truncate">{consultorio.nombre}</span>
+                                <Icono nombre="swap_horiz" tamano={18} />
+                            </button>
+                        )}
 
                         <div ref={zonaUsuario} className="relative">
                             <button type="button" onClick={() => setUsuarioAbierto((v) => !v)} className="flex items-center gap-2 text-cuerpo font-medium text-gray-600 transition-colors hover:text-gray-900">

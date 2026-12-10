@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PortalSsoService;
 use App\Support\AreaDeTrabajo;
+use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -82,6 +83,11 @@ class PortalSsoController extends Controller
     /** Primera pantalla del área que este usuario puede ver; si no hay, el panel. */
     private function pantallaDeInicio(string $area): string
     {
+        // Los médicos entran al panel nuevo, donde eligen su consultorio.
+        if (ConsultorioDeTrabajo::areas() !== []) {
+            return url('/panel');
+        }
+
         foreach (AreaDeTrabajo::pantallasDe($area) as $pantalla) {
             if ($pantalla::canViewAny()) {
                 return $pantalla::getUrl();

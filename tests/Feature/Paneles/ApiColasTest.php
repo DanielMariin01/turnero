@@ -34,8 +34,16 @@ class ApiColasTest extends PruebaTurnos
             'oncologia' => 'Quimioterapia', 'pedir-cita' => 'admisiones_oncologia',
         ];
 
+        // Los paneles médicos piden además haber elegido un consultorio de su área.
+        $consultorios = [
+            'consultorio-urgencias' => $this->crearConsultorio('urgencias'),
+            'consulta-medica-urgencias' => $this->crearConsultorio('consulta_medica_urgencias'),
+        ];
+        $consultorios['consulta-medica-prepagada'] = $consultorios['consulta-medica-urgencias'];
+
         foreach ($roles as $panel => $rol) {
             $this->actingAs($this->usuarioConRol($rol));
+            $this->withSession(['consultorio_trabajo' => $consultorios[$panel] ?? null]);
             $this->getJson("/panel/api/colas/$panel/turnos")->assertOk();
             foreach (array_diff_key($roles, [$panel => 1]) as $otro => $_) {
                 $this->getJson("/panel/api/colas/$otro/turnos")->assertStatus(403);

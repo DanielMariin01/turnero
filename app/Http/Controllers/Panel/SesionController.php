@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Panel;
 use App\Filament\Resources\ConsultaExternaResource;
 use App\Filament\Resources\MedicoResource;
 use App\Http\Controllers\Controller;
+use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Quién es el usuario y a qué paneles nuevos puede entrar (mismos permisos que Filament). */
 class SesionController extends Controller
@@ -39,7 +42,21 @@ class SesionController extends Controller
 
         return response()->json([
             'nombre' => auth()->user()->name,
-            'paneles' => $paneles,
+            'paneles' => array_values(array_filter($paneles, fn ($p) => ConsultorioDeTrabajo::visible($p['id']))),
+            'consultorio' => ConsultorioDeTrabajo::estado(),
         ]);
+    }
+
+    /** El médico elige el consultorio en el que va a trabajar. */
+    public function elegirConsultorio(Request $request): JsonResponse
+    {
+        abort_if(ConsultorioDeTrabajo::areas() === [], 403, 'Tu usuario no trabaja en consultorios.');
+
+        $datos = $request->validate([
+            'id' => ['required', 'integer', Rule::exists('consultorio', 'id_consultorio')->whereIn('area', ConsultorioDeTrabajo::areas())],
+        ]);
+        ConsultorioDeTrabajo::elegir((int) $datos['id']);
+
+        return $this();
     }
 }
