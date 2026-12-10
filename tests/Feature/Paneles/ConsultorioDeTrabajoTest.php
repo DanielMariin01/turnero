@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Paneles;
 
-use App\Filament\Pages\Auth\LoginDocumento;
 use App\Models\User;
-use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\Support\PruebaTurnos;
 
@@ -89,16 +87,5 @@ class ConsultorioDeTrabajoTest extends PruebaTurnos
         $this->getJson('/panel/api/yo')->assertOk()->assertJsonPath('consultorio.requiere', false);
         $this->getJson('/panel/api/medico/turnos')->assertOk();
         $this->postJson('/panel/api/consultorio', ['id' => 1])->assertForbidden();
-    }
-
-    public function test_al_ingresar_con_documento_el_medico_va_al_panel_nuevo(): void
-    {
-        $this->entrarComo('medico');
-        auth()->logout();
-
-        Livewire::test(LoginDocumento::class)
-            ->set('data.cedula', '2000')
-            ->call('authenticate')
-            ->assertRedirect('/panel');
     }
 }

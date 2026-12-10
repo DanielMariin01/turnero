@@ -15,7 +15,7 @@ class RedirigirAlPanel
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->isMethod('GET') && $request->is('admin', 'admin/*')) {
-            return redirect($request->is('admin/login') ? '/panel/login' : '/panel');
+            return redirect('/panel');
         }
 
         return $next($request);

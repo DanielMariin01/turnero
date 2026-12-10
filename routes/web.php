@@ -29,10 +29,11 @@ Route::get('/sso', PortalSsoController::class)->middleware('throttle:20,1')->nam
 // Archivo de video institucional (antes de la ruta comodín).
 Route::get('/video-institucional/{id}', [\App\Http\Controllers\Api\VideoInstitucionalController::class, 'archivo'])->whereNumber('id');
 
-// Ingreso y salida del panel. El login usa los mismos middleware que necesita su componente Livewire.
-Route::get('/panel/login', \App\Filament\Pages\Auth\LoginDocumento::class)
-    ->middleware(\Filament\Facades\Filament::getPanel('admin')->getMiddleware())
-    ->name('login');
+// Ingreso y salida del panel.
+Route::get('/panel/login', [\App\Http\Controllers\Auth\IngresoController::class, 'pantalla'])->name('login');
+Route::post('/panel/api/ingresar', [\App\Http\Controllers\Auth\IngresoController::class, 'ingresar'])
+    ->middleware(\App\Http\Middleware\ForzarRespuestaJson::class);
+Route::redirect('/admin/login', '/panel/login');
 Route::post('/panel/logout', \App\Http\Controllers\Auth\CerrarSesionController::class)->name('logout');
 
 // API del panel de turnos para el personal (React). Usa la sesión del login y el token CSRF; siempre responde JSON.
