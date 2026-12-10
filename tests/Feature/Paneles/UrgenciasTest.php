@@ -41,9 +41,12 @@ class UrgenciasTest extends PruebaTurnos
     {
         $turno = $this->turnoUrgencias(['estado_admisiones' => 'llamado']);
 
-        Livewire::test(ListUrgencias::class)->callTableAction('finalizar_admisiones', $turno);
+        $consultorio = $this->crearConsultorio('consulta_medica_urgencias');
+        Livewire::test(ListUrgencias::class)->callTableAction('finalizar_admisiones', $turno, ['fk_consultorio_consulta' => $consultorio])
+            ->assertHasNoTableActionErrors();
 
         $turno->refresh();
+        $this->assertSame($consultorio, (int) $turno->fk_consultorio_consulta);
         $this->assertSame('atendido', $turno->estado_admisiones);
         $this->assertSame('pendiente', $turno->estado_consulta_medica);
         $this->assertNotNull($turno->hora_ingreso_consulta_medica);

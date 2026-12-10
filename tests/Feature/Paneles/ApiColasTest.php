@@ -124,11 +124,47 @@ class ApiColasTest extends PruebaTurnos
         $this->assertSame(['llamar_admisiones', 'cancelar'], $r->json('data.0.acciones'));
 
         $this->postJson("$base/llamar_admisiones", ['fk_modulo' => $modulo])->assertOk()->assertJsonPath('estado', 'llamado');
-        $this->postJson("$base/finalizar_admisiones")->assertOk();
+        // Sin consultorio no se puede enviar a consulta médica de urgencias.
+        $consultorio = $this->crearConsultorio('consulta_medica_urgencias');
+        $this->postJson("$base/finalizar_admisiones")->assertStatus(409);
+        $this->postJson("$base/dirigir_consultorio")->assertStatus(422);
+        $this->postJson("$base/dirigir_consultorio", ['fk_consultorio_consulta' => $consultorio])->assertOk();
 
         $turno->refresh();
+        $this->assertSame($consultorio, (int) $turno->fk_consultorio_consulta);
         $this->assertSame('atendido', $turno->estado_admisiones);
         $this->assertSame('pendiente', $turno->estado_consulta_medica);
+    }
+
+    public function test_prepagada_pasa_a_consulta_sin_consultorio(): void
+    {
+        $turno = $this->crearTurno(['motivo' => 'urgencias', 'estado_admisiones' => 'llamado', 'contrato_nit' => 'PARTICULARES']);
+
+        $r = $this->getJson('/panel/api/colas/urgencias/turnos')->assertOk();
+        $this->assertContains('finalizar_admisiones', $r->json('data.0.acciones'));
+        $this->assertNotContains('dirigir_consultorio', $r->json('data.0.acciones'));
+        $this->postJson("/panel/api/colas/urgencias/turnos/{$turno->id_turno}/finalizar_admisiones")->assertOk();
+        $this->assertNull($turno->refresh()->fk_consultorio_consulta);
+    }
+
+    public function test_el_medico_de_consulta_urgencias_solo_ve_los_dirigidos_a_su_consultorio(): void
+    {
+        $uno = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 1');
+        $dos = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 2');
+        $datos = ['motivo' => 'urgencias', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => '999', 'hora_ingreso_consulta_medica' => '08:00:00'];
+        $mio = $this->crearTurno($datos + ['fk_consultorio_consulta' => $uno]);
+        $otro = $this->crearTurno($datos + ['fk_consultorio_consulta' => $dos]);
+        $this->crearTurno($datos);
+
+        $this->actingAs($this->usuarioConRol('medico_consulta_urgencias'));
+        $this->withSession(['consultorio_trabajo' => $uno]);
+        $base = '/panel/api/colas/consulta-medica-urgencias/turnos';
+
+        $this->assertSame([$mio->id_turno], array_column($this->getJson($base)->json('data'), 'id'));
+        $this->postJson("$base/{$otro->id_turno}/llamar_consulta")->assertNotFound();
+        $this->postJson("$base/{$mio->id_turno}/cancelar", ['observaciones' => 'turno_doble'])->assertOk();
+        // Cancelado sin llamado: no queda consultorio que la televisión pueda anunciar.
+        $this->assertNull($mio->refresh()->fk_consultorio_consulta);
     }
 
     public function test_consulta_medica_prepagada_llama_con_consultorio(): void

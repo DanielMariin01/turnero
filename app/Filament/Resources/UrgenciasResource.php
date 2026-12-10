@@ -157,8 +157,14 @@ class UrgenciasResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('Enviar a Consulta Médica')
                     ->modalDescription('¿Confirmas que ya terminaste el proceso administrativo de este paciente?')
-                    ->action(function (Turno $record) {
-                        app(GestionTurnoUrgencias::class)->finalizarAdmisiones($record);
+                    ->form(fn (Turno $record): array => GestionTurnoUrgencias::requiereConsultorio($record) ? [
+                        Forms\Components\Select::make('fk_consultorio_consulta')
+                            ->label('Consultorio')
+                            ->options(fn () => Consultorio::where('area', 'consulta_medica_urgencias')->pluck('nombre', 'id_consultorio'))
+                            ->required(),
+                    ] : [])
+                    ->action(function (Turno $record, array $data) {
+                        app(GestionTurnoUrgencias::class)->finalizarAdmisiones($record, isset($data['fk_consultorio_consulta']) ? (int) $data['fk_consultorio_consulta'] : null);
                         Notification::make()
                             ->title('Paciente enviado a Consulta Médica')
                             ->body("Turno {$record->numero_turno} procesado correctamente")

@@ -92,7 +92,8 @@ export default function ColaPage({ panel }) {
     const enviarModal = () => {
         const a = def.acciones[modal.accion];
         if (a.campo && !valor) return setError('Selecciona una opción.');
-        const esTexto = a.campo?.opciones.some((o) => isNaN(Number(o.id)) || o.id.trim() !== String(Number(o.id)));
+        // Los motivos de cancelación son texto; módulos y consultorios son números.
+        const esTexto = a.campo?.opciones.some((o) => !/^\d+$/.test(String(o.id)));
         ejecutar(modal.turno, modal.accion, a.campo ? { [a.campo.nombre]: esTexto ? valor : Number(valor) } : undefined);
     };
 

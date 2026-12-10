@@ -38,10 +38,25 @@ class GestionTurnoUrgencias
         return $turno;
     }
 
+    /**
+     * ¿Admisiones debe dirigir este turno a un consultorio? Solo la consulta médica de urgencias:
+     * la prepagada funciona aparte y, si la consulta ya terminó, no hay a dónde dirigirlo.
+     */
+    public static function requiereConsultorio(Turno $turno): bool
+    {
+        return $turno->estado_consulta_medica !== 'atendido'
+            && ! in_array((string) $turno->contrato_nit, ColasDeTurnos::CONTRATOS_PREPAGADA, true);
+    }
+
     /** Admisiones termina: el paciente pasa a consulta médica (o se cierra el turno si la consulta ya terminó). */
-    public function finalizarAdmisiones(Turno $turno): Turno
+    public function finalizarAdmisiones(Turno $turno, ?int $consultorioId = null): Turno
     {
         $cambios = ['estado_admisiones' => 'atendido'];
+
+        // Consultorio al que va dirigido el paciente: el médico de ese consultorio es quien lo ve.
+        if ($consultorioId !== null && self::requiereConsultorio($turno)) {
+            $cambios['fk_consultorio_consulta'] = $consultorioId;
+        }
 
         if ($turno->estado_consulta_medica === null) {
             $cambios['estado_consulta_medica'] = 'pendiente';
@@ -109,6 +124,8 @@ class GestionTurnoUrgencias
         $turno->update([
             'estado' => 'no_atendido',
             'estado_consulta_medica' => 'atendido',
+            // No hubo llamado: sin consultorio, la pantalla de televisión no lo anuncia.
+            'fk_consultorio_consulta' => null,
             'observaciones' => $motivo,
         ]);
 

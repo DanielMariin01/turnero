@@ -16,6 +16,7 @@ use App\Services\Turnos\ColasDeTurnos;
 use App\Services\Turnos\GestionTurno;
 use App\Services\Turnos\GestionTurnoUrgencias;
 use App\Support\ConsultorioDeTrabajo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -67,6 +68,7 @@ class ColaController extends Controller
             $consulta->orderByRaw("CASE nivel_triage WHEN '1' THEN 0 WHEN '2' THEN 1 ELSE 2 END");
         }
         $consulta->orderBy($def['orden']);
+        $this->soloMiConsultorio($panel, $fijo, $consulta);
 
         $turnos = $consulta->get()->map(fn (Turno $t) => [
             'id' => $t->id_turno,
@@ -117,13 +119,15 @@ class ColaController extends Controller
         $a = $def['acciones'][$accion];
 
         // Solo se puede actuar sobre turnos que el panel muestra.
-        $turno = ($def['cola'])(Turno::query())->where('id_turno', $id)->firstOrFail();
+        $fijo = ConsultorioDeTrabajo::exigir($panel);
+        $consulta = ($def['cola'])(Turno::query());
+        $this->soloMiConsultorio($panel, $fijo, $consulta);
+        $turno = $consulta->where('id_turno', $id)->firstOrFail();
 
         if (! $this->estadoPermite($a, $turno)) {
             return response()->json(['message' => 'El turno cambió de estado; actualiza la lista.', 'estado' => $turno->{$def['estado']}], 409);
         }
 
-        $fijo = ConsultorioDeTrabajo::exigir($panel);
         $valor = $fijo && $this->pideConsultorio($a) ? $fijo : null;
         if ($valor === null && isset($a['campo'])) {
             $valor = $request->validate([$a['campo']['nombre'] => array_merge(['required'], $this->reglaCampo($a['campo']))])[$a['campo']['nombre']];
@@ -136,6 +140,14 @@ class ColaController extends Controller
 
     /* ───────── apoyo ───────── */
 
+    /** Consulta médica de urgencias: el médico solo ve los pacientes que admisiones dirigió a su consultorio. */
+    private function soloMiConsultorio(string $panel, ?int $consultorio, Builder $consulta): void
+    {
+        if ($panel === 'consulta-medica-urgencias' && $consultorio) {
+            $consulta->where('fk_consultorio_consulta', $consultorio);
+        }
+    }
+
     private function pideConsultorio(array $accion): bool
     {
         return ($accion['campo']['tabla'] ?? null) === 'consultorio';
@@ -143,7 +155,8 @@ class ColaController extends Controller
 
     private function estadoPermite(array $accion, Turno $turno): bool
     {
-        return in_array($turno->{$accion['campo_estado']}, $accion['estados'], true);
+        return in_array($turno->{$accion['campo_estado']}, $accion['estados'], true)
+            && (! isset($accion['solo_si']) || $accion['solo_si']($turno));
     }
 
     private function accionesDisponibles(array $def, Turno $turno): array
@@ -211,7 +224,13 @@ class ColaController extends Controller
                     'llamar_admisiones' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado_admisiones', 'estados' => ['pendiente'],
                         'campo' => ['nombre' => 'fk_modulo', 'etiqueta' => 'Ventanilla', 'tabla' => 'modulo', 'pk' => 'id_modulo', 'area' => 'urgencias'],
                         'ejecutar' => fn ($t, $v) => $u->llamarAdmisiones($t, (int) $v)],
+                    // Consulta médica de urgencias: al enviar es obligatorio elegir el consultorio.
+                    'dirigir_consultorio' => ['texto' => 'Enviar a consulta médica', 'icono' => 'arrow_circle_right', 'tono' => 'exito', 'campo_estado' => 'estado_admisiones', 'estados' => ['llamado'],
+                        'solo_si' => fn ($t) => GestionTurnoUrgencias::requiereConsultorio($t),
+                        'campo' => ['nombre' => 'fk_consultorio_consulta', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'consulta_medica_urgencias'],
+                        'ejecutar' => fn ($t, $v) => $u->finalizarAdmisiones($t, (int) $v)],
                     'finalizar_admisiones' => ['texto' => 'Enviar a consulta médica', 'icono' => 'arrow_circle_right', 'tono' => 'exito', 'campo_estado' => 'estado_admisiones', 'estados' => ['llamado'],
+                        'solo_si' => fn ($t) => ! GestionTurnoUrgencias::requiereConsultorio($t),
                         'confirmar' => '¿Confirmas que ya terminaste el proceso administrativo de este paciente?', 'ejecutar' => fn ($t) => $u->finalizarAdmisiones($t)],
                     'rellamar_admisiones' => $volver(['llamado'], 'estado_admisiones'),
                     'cancelar' => ['texto' => 'Cancelar turno', 'icono' => 'cancel', 'tono' => 'peligro', 'campo_estado' => 'estado_admisiones', 'estados' => ['pendiente', 'llamado'],
