@@ -147,8 +147,28 @@ class ApiColasTest extends PruebaTurnos
         $this->assertNull($turno->refresh()->fk_consultorio_consulta);
     }
 
+    public function test_mientras_se_normaliza_el_medico_ve_toda_la_cola(): void
+    {
+        $uno = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 1');
+        $dos = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 2');
+        $datos = ['motivo' => 'urgencias', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => '999'];
+        $this->crearTurno($datos + ['hora_ingreso_consulta_medica' => '08:00:00']);
+        $otro = $this->crearTurno($datos + ['hora_ingreso_consulta_medica' => '09:00:00', 'fk_consultorio_consulta' => $dos]);
+
+        $this->actingAs($this->usuarioConRol('medico_consulta_urgencias'));
+        $this->withSession(['consultorio_trabajo' => $uno]);
+        $base = '/panel/api/colas/consulta-medica-urgencias/turnos';
+
+        $r = $this->getJson($base)->assertOk()->assertJsonCount(2, 'data');
+        $this->assertSame([null, 'Dirigido a Consultorio 2'], array_column($r->json('data'), 'consultorio'));
+        // Quien llama se queda con el paciente: pasa al consultorio del médico.
+        $this->postJson("$base/{$otro->id_turno}/llamar_consulta")->assertOk();
+        $this->assertSame($uno, (int) $otro->refresh()->fk_consultorio_consulta);
+    }
+
     public function test_el_medico_de_consulta_urgencias_solo_ve_los_dirigidos_a_su_consultorio(): void
     {
+        config(['turnos.solo_mi_consultorio' => true]);
         $uno = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 1');
         $dos = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 2');
         $datos = ['motivo' => 'urgencias', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => '999', 'hora_ingreso_consulta_medica' => '08:00:00'];

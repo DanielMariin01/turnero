@@ -4,7 +4,6 @@ namespace App\Filament\Pages\Auth;
 
 use App\Models\User;
 use App\Support\AreaDeTrabajo;
-use App\Support\ConsultorioDeTrabajo;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Facades\Filament;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
@@ -37,7 +36,7 @@ class LoginDocumento extends Login
     public function mount(): void
     {
         if (Filament::auth()->check()) {
-            redirect()->intended(Filament::getUrl());
+            redirect()->to('/panel');
         }
     }
 
@@ -96,20 +95,15 @@ class LoginDocumento extends Login
         Filament::auth()->login($usuario);
         session()->regenerate();
 
-        // Los médicos entran directo al panel nuevo, donde eligen su consultorio.
-        if (ConsultorioDeTrabajo::areas() !== []) {
-            session()->forget('url.intended');
+        session()->forget('url.intended');
 
-            return new class implements LoginResponse
+        return new class implements LoginResponse
+        {
+            public function toResponse($request)
             {
-                public function toResponse($request)
-                {
-                    return redirect()->to('/panel');
-                }
-            };
-        }
-
-        return app(LoginResponse::class);
+                return redirect()->to('/panel');
+            }
+        };
     }
 
     protected function throwFailureValidationException(): never

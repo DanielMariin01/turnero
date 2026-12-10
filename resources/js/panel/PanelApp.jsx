@@ -22,7 +22,7 @@ const PAGINAS = {
 const CATALOGOS = ['usuarios', 'modulos', 'consultorios'];
 const TURNOS_ADMIN = ['historial', 'reportes'];
 
-/** Panel del personal (React). Se monta en /panel/* y comparte la sesión del login de /admin. */
+/** Panel del personal (React). Se monta en /panel/* y usa el login de /panel/login. */
 export default function PanelApp() {
     const [sesion, setSesion] = useState(null);
     const [error, setError] = useState(false);
@@ -51,7 +51,7 @@ export default function PanelApp() {
     }
 
     if (sesion.paneles.length === 0) {
-        return <p className="p-8 font-asap text-tinta">Tu usuario no tiene paneles habilitados en esta versión. Usa el panel de administración.</p>;
+        return <p className="p-8 font-asap text-tinta">Tu usuario no tiene paneles habilitados. Pide al administrador que revise tus roles.</p>;
     }
 
     return (

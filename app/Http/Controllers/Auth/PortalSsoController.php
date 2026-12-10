@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PortalSsoService;
 use App\Support\AreaDeTrabajo;
-use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +58,8 @@ class PortalSsoController extends Controller
         $request->session()->regenerate();
         $request->session()->put(AreaDeTrabajo::SESION, $area);
 
-        return redirect()->to($this->pantallaDeInicio($area));
+        // El panel muestra solo las pantallas del área elegida.
+        return redirect()->to(url('/panel'));
     }
 
     private function servicio(): PortalSsoService
@@ -80,23 +80,6 @@ class PortalSsoController extends Controller
         return Cache::store('file')->add("sso-jti-{$jti}", true, self::SEGUNDOS_PASE_USADO);
     }
 
-    /** Primera pantalla del área que este usuario puede ver; si no hay, el panel. */
-    private function pantallaDeInicio(string $area): string
-    {
-        // Los médicos entran al panel nuevo, donde eligen su consultorio.
-        if (ConsultorioDeTrabajo::areas() !== []) {
-            return url('/panel');
-        }
-
-        foreach (AreaDeTrabajo::pantallasDe($area) as $pantalla) {
-            if ($pantalla::canViewAny()) {
-                return $pantalla::getUrl();
-            }
-        }
-
-        return url('/admin');
-    }
-
     /** El portal muestra el aviso (pop-up): allí el usuario ve qué datos tiene registrados. */
     private function devolverAlPortal(string $motivo, ?string $area = null): RedirectResponse
     {
@@ -111,6 +94,6 @@ class PortalSsoController extends Controller
 
     private function rechazar(string $mensaje): RedirectResponse
     {
-        return redirect()->to(url('/admin/login'))->withErrors(['email' => $mensaje]);
+        return redirect()->to(url('/panel/login'))->withErrors(['email' => $mensaje]);
     }
 }

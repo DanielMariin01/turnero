@@ -84,7 +84,10 @@ class ColaController extends Controller
             'estado' => $t->{$def['estado']},
             'admisiones' => $def['urgencias'] ? $t->estado_admisiones : null,
             'ventanilla' => $t->modulo?->nombre,
-            'consultorio' => ($t->consultorioConsulta ?? $t->consultorio)?->nombre,
+            // En consulta médica de urgencias se muestra a dónde lo dirigió admisiones (no el consultorio de triage).
+            'consultorio' => $panel === 'consulta-medica-urgencias'
+                ? ($t->consultorioConsulta ? 'Dirigido a ' . $t->consultorioConsulta->nombre : null)
+                : ($t->consultorioConsulta ?? $t->consultorio)?->nombre,
             'hora' => $t->{$def['hora']},
             'acciones' => $this->accionesDisponibles($def, $t),
         ]);
@@ -140,10 +143,10 @@ class ColaController extends Controller
 
     /* ───────── apoyo ───────── */
 
-    /** Consulta médica de urgencias: el médico solo ve los pacientes que admisiones dirigió a su consultorio. */
+    /** Consulta médica de urgencias: con el filtro activo, el médico solo ve los pacientes dirigidos a su consultorio. */
     private function soloMiConsultorio(string $panel, ?int $consultorio, Builder $consulta): void
     {
-        if ($panel === 'consulta-medica-urgencias' && $consultorio) {
+        if ($panel === 'consulta-medica-urgencias' && $consultorio && config('turnos.solo_mi_consultorio')) {
             $consulta->where('fk_consultorio_consulta', $consultorio);
         }
     }

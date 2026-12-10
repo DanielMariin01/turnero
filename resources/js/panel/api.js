@@ -20,7 +20,7 @@ export async function api(url, { method = 'GET', body } = {}) {
 
     // Sesión vencida: de vuelta al login.
     if (respuesta.status === 401 || respuesta.status === 419) {
-        window.location.href = '/admin/login';
+        window.location.href = '/panel/login';
         throw new Error('Sesión vencida');
     }
 
@@ -48,10 +48,10 @@ export function erroresDeCampos(resultado) {
 }
 
 export async function cerrarSesion() {
-    await fetch('/admin/logout', {
+    await fetch('/panel/logout', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { Accept: 'text/html', 'X-XSRF-TOKEN': tokenCsrf() },
     });
-    window.location.href = '/admin/login';
+    window.location.href = '/panel/login';
 }

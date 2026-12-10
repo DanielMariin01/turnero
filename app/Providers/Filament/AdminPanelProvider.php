@@ -56,6 +56,7 @@ class AdminPanelProvider extends PanelProvider
               
             ])
             ->middleware([
+                \App\Http\Middleware\RedirigirAlPanel::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
