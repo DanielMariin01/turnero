@@ -11,6 +11,9 @@ use App\Models\Turno;
  */
 class GestionTurno
 {
+    /** Tiempo que un paciente llamado por el médico sigue en pantalla para poder volver a llamarlo. */
+    public const MINUTOS_PARA_VOLVER_A_LLAMAR = 10;
+
     /** Motivos de cancelación de pedir cita (claves tal cual estaban). */
     public const MOTIVOS_CANCELACION_PEDIR_CITA = [
         'laboratorios' => 'Laboratorios',

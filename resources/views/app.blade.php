@@ -114,7 +114,9 @@
                         var turnoActual = turno.numero_turno || '-';
 
                         // ⭐ DETECTAR SI CAMBIÓ EL NÚMERO DE TURNO ⭐
-                        if (ultimoTurnoConsultorio !== null && ultimoTurnoConsultorio !== turnoActual) {
+                        // Con llamado_en, "volver a llamar" el mismo turno también suena.
+                        var llamadoActual = turnoActual + '|' + (turno.llamado_en || '');
+                        if (ultimoTurnoConsultorio !== null && ultimoTurnoConsultorio !== llamadoActual) {
                             console.log("Cambio de turno detectado: " + turnoActual);
 
                             // REPRODUCIR AUDIO
@@ -130,7 +132,7 @@
                         }
 
                         // Actualizar el último turno consultorio
-                        ultimoTurnoConsultorio = turnoActual;
+                        ultimoTurnoConsultorio = llamadoActual;
 
                         // Actualizar Número de Turno en pantalla
                         document.getElementById('numeroTurnoConsultorio').textContent = turnoActual;
@@ -354,7 +356,9 @@
                         var turnoActual = turno.numero_turno || '-';
 
                         // ⭐ DETECTAR SI CAMBIÓ EL NÚMERO DE TURNO ⭐
-                        if (ultimoTurnoConsultorio !== null && ultimoTurnoConsultorio !== turnoActual) {
+                        // Con llamado_en, "volver a llamar" el mismo turno también suena.
+                        var llamadoActual = turnoActual + '|' + (turno.llamado_en || '');
+                        if (ultimoTurnoConsultorio !== null && ultimoTurnoConsultorio !== llamadoActual) {
                             console.log("Cambio de turno detectado: " + turnoActual);
 
                             // REPRODUCIR AUDIO
@@ -370,7 +374,7 @@
                         }
 
                         // Actualizar el último turno consultorio
-                        ultimoTurnoConsultorio = turnoActual;
+                        ultimoTurnoConsultorio = llamadoActual;
 
                         // Actualizar Número de Turno en pantalla
                         document.getElementById('numeroTurnoConsultorio').textContent = turnoActual;

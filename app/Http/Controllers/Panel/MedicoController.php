@@ -13,8 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * API del panel del médico. Solo tiene "llamar": el paciente anterior del consultorio pasa solo a facturar
- * (regla dentro de GestionTurno::llamarComoMedico). No hay botones de facturar ni cancelar.
+ * API del panel del médico: "llamar" y "volver a llamar". Al llamar a otro, el paciente anterior del consultorio
+ * pasa solo a facturar (regla dentro de GestionTurno::llamarComoMedico). No hay botones de facturar ni cancelar.
  */
 class MedicoController extends Controller
 {
@@ -26,15 +26,16 @@ class MedicoController extends Controller
     {
         $this->autorizar();
 
-        $consulta = ColasDeTurnos::medico(Turno::query())->with(['paciente', 'consultorio']);
-
         // El médico solo ve su consultorio; quien no elige consultorio puede filtrar.
         $fijo = ConsultorioDeTrabajo::exigir('medico');
-        if ($fijo || $request->filled('fk_consultorio')) {
-            $consulta->where('fk_consultorio', $fijo ?? $request->integer('fk_consultorio'));
-        }
+        $filtro = $fijo ?? ($request->filled('fk_consultorio') ? $request->integer('fk_consultorio') : null);
+        $buscar = fn ($consulta) => $consulta
+            ->with(['paciente', 'consultorio'])
+            ->when($filtro, fn ($q) => $q->where('fk_consultorio', $filtro))
+            ->orderBy('hora')
+            ->get();
 
-        $turnos = $consulta->orderBy('hora')->get()->map(fn (Turno $t) => [
+        $fila = fn (Turno $t, bool $llamado) => [
             'id' => $t->id_turno,
             'turno' => $t->numero_turno,
             'paciente' => $t->paciente ? trim($t->paciente->nombre . ' ' . $t->paciente->apellido) : '-',
@@ -42,7 +43,13 @@ class MedicoController extends Controller
             'fk_consultorio' => $t->fk_consultorio,
             'hora' => $t->hora,
             'fecha' => (string) $t->fecha,
-        ]);
+            'llamado' => $llamado,
+        ];
+
+        // Primero el paciente llamado (para volver a llamarlo) y después los que esperan.
+        $turnos = $buscar(ColasDeTurnos::medicoLlamados(Turno::query()))->map(fn ($t) => $fila($t, true))
+            ->concat($buscar(ColasDeTurnos::medico(Turno::query()))->map(fn ($t) => $fila($t, false)))
+            ->values();
 
         return response()->json([
             'data' => $turnos,
@@ -63,6 +70,21 @@ class MedicoController extends Controller
         $this->gestion->llamarComoMedico($turno);
 
         return response()->json(['ok' => true, 'estado' => $turno->refresh()->estado]);
+    }
+
+    public function volverALlamar(int $id): JsonResponse
+    {
+        $this->autorizar();
+
+        $fijo = ConsultorioDeTrabajo::exigir('medico');
+        $turno = ColasDeTurnos::medicoLlamados(Turno::query())
+            ->when($fijo, fn ($q) => $q->where('fk_consultorio', $fijo))
+            ->where('id_turno', $id)
+            ->firstOrFail();
+
+        $this->gestion->volverALlamar($turno);
+
+        return response()->json(['ok' => true]);
     }
 
     private function autorizar(): void

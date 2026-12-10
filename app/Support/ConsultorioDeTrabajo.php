@@ -60,6 +60,8 @@ final class ConsultorioDeTrabajo
     public static function elegir(int $id): void
     {
         session([self::SESION => $id]);
+        // Al cambiar de consultorio ya no se vuelve a llamar al paciente del anterior.
+        session()->forget('ultimo_llamado');
     }
 
     /**

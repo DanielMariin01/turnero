@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
-import { useSondeo } from './hooks';
+import { conEsperaMinima, useSondeo } from './hooks';
 import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 /**
@@ -34,6 +34,7 @@ export default function ColaPage({ panel }) {
     const [error, setError] = useState('');
     const [enviando, setEnviando] = useState(false);
     const [fallo, setFallo] = useState('');
+    const [enCurso, setEnCurso] = useState(null); // 'turno:accion' del botón que está trabajando
 
     const url = `/panel/api/colas/${panel}`;
 
@@ -52,7 +53,7 @@ export default function ColaPage({ panel }) {
     }, [url]);
 
     // Misma frecuencia que el panel de Filament de cada módulo.
-    useSondeo(cargar, (def?.sondeo ?? 10) * 1000, [url]);
+    useSondeo(cargar, (def?.sondeo ?? 60) * 1000, [url]);
 
     const visibles = useMemo(() => {
         const q = busqueda.trim().toLowerCase();
@@ -65,8 +66,11 @@ export default function ColaPage({ panel }) {
     const ejecutar = async (turno, accion, cuerpo) => {
         setEnviando(true);
         setError('');
-        const r = await api(`${url}/turnos/${turno.id}/${accion}`, { method: 'POST', body: cuerpo });
+        setEnCurso(`${turno.id}:${accion}`);
+        const peticion = api(`${url}/turnos/${turno.id}/${accion}`, { method: 'POST', body: cuerpo });
+        const r = await (def.acciones[accion].texto === 'Volver a llamar' ? conEsperaMinima(peticion) : peticion);
         setEnviando(false);
+        setEnCurso(null);
 
         if (r.ok) {
             avisar(`${def.acciones[accion].texto}: ${def.mostrar_turno ? turno.turno : turno.paciente}`);
@@ -113,9 +117,9 @@ export default function ColaPage({ panel }) {
             />
 
             <div className="mb-5 grid grid-cols-2 gap-3 desk:grid-cols-4">
-                <Resumen tono="primario" icono="groups" titulo="Total en cola" valor={turnos.length} />
-                <Resumen tono="ambar" icono="hourglass_empty" titulo="En espera" valor={contar('en_espera', 'pendiente')} />
-                <Resumen tono="verde" icono="campaign" titulo="Llamados" valor={contar('llamado', 'llamado_facturar', 'asignado')} />
+                <Resumen tono="primario" icono="groups" titulo="Total en cola" valor={turnos.filter((t) => !t.llamado).length} />
+                {def.resumen_estados && <Resumen tono="ambar" icono="hourglass_empty" titulo="En espera" valor={contar('en_espera', 'pendiente')} />}
+                {def.resumen_estados && <Resumen tono="verde" icono="campaign" titulo="Llamados" valor={contar('llamado', 'llamado_facturar', 'asignado') + turnos.filter((t) => t.llamado).length} />}
             </div>
 
             <div className="mb-5 w-full sm:w-80">
@@ -133,7 +137,7 @@ export default function ColaPage({ panel }) {
                                 <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
                                     {def.mostrar_turno && <div className="text-submenu font-semibold text-gray-400">Turno</div>}
                                     {def.mostrar_turno && <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>}
-                                    <div className={`text-submenu ${def.mostrar_turno ? 'mt-0.5 text-gray-500' : 'font-semibold text-primario'}`} title={def.etiqueta_hora}>
+                                    <div className={def.hora_grande ? 'text-3xl font-bold leading-8 text-primario' : `text-submenu ${def.mostrar_turno ? 'mt-0.5 text-gray-500' : 'font-semibold text-primario'}`} title={def.etiqueta_hora}>
                                         {formatoHora(t.hora)}
                                     </div>
                                 </div>
@@ -164,7 +168,12 @@ export default function ColaPage({ panel }) {
                                             {t.prioridad}
                                         </Etiqueta>
                                     )}
-                                    {def.mostrar_estado && (
+                                    {t.llamado && (
+                                        <Etiqueta tono="verde" icono="campaign">
+                                            Llamado
+                                        </Etiqueta>
+                                    )}
+                                    {def.mostrar_estado && !t.llamado && (
                                         <Etiqueta tono={estado.tono} icono={estado.icono}>
                                             {estado.texto}
                                         </Etiqueta>
@@ -178,8 +187,8 @@ export default function ColaPage({ panel }) {
 
                                 <div className="flex flex-wrap gap-2">
                                     {t.acciones.map((id) => (
-                                        <Boton key={id} pequeno tono={TONOS_BOTON[def.acciones[id].tono]} icono={def.acciones[id].icono} onClick={() => pulsar(t, id)}>
-                                            {def.acciones[id].texto}
+                                        <Boton key={id} pequeno tono={TONOS_BOTON[def.acciones[id].tono]} icono={def.acciones[id].icono} cargando={enCurso === `${t.id}:${id}`} disabled={enCurso !== null} onClick={() => pulsar(t, id)}>
+                                            {enCurso === `${t.id}:${id}` ? (def.acciones[id].texto === 'Volver a llamar' ? 'Volviendo a llamar…' : 'Cargando…') : def.acciones[id].texto}
                                         </Boton>
                                     ))}
                                 </div>

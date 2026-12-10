@@ -196,13 +196,15 @@
                 var turnoActual = data.numero_turno || '-';
 
                 // ⭐ DETECTAR SI CAMBIÓ EL NÚMERO DE TURNO ⭐
-                if (ultimoTurnoConsultorio !== '' && ultimoTurnoConsultorio !== turnoActual) {
+                // Con llamado_en, "volver a llamar" el mismo turno también suena.
+                var llamadoActual = turnoActual + '|' + (data.llamado_en || '');
+                if (ultimoTurnoConsultorio !== '' && ultimoTurnoConsultorio !== llamadoActual) {
                     console.log("Cambio de turno detectado: " + turnoActual);
                     reproducirSonido();
                 }
 
                 // Actualizar el último turno consultorio
-                ultimoTurnoConsultorio = turnoActual;
+                ultimoTurnoConsultorio = llamadoActual;
 
                 document.getElementById('numeroTurnoConsultorio').textContent = turnoActual;
                 console.log('paciente_urgencias:', data.paciente_urgencias);

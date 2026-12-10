@@ -70,7 +70,7 @@ class ColaController extends Controller
         $consulta->orderBy($def['orden']);
         $this->soloMiConsultorio($panel, $fijo, $consulta);
 
-        $turnos = $consulta->get()->map(fn (Turno $t) => [
+        $fila = fn (Turno $t, bool $llamado = false) => [
             'id' => $t->id_turno,
             'turno' => $t->numero_turno,
             'documento' => $t->paciente?->numero_documento,
@@ -89,8 +89,15 @@ class ColaController extends Controller
                 ? ($t->consultorioConsulta ? 'Dirigido a ' . $t->consultorioConsulta->nombre : null)
                 : ($t->consultorioConsulta ?? $t->consultorio)?->nombre,
             'hora' => $t->{$def['hora']},
-            'acciones' => $this->accionesDisponibles($def, $t),
-        ]);
+            'llamado' => $llamado,
+            'acciones' => $llamado ? ['volver_a_llamar'] : $this->accionesDisponibles($def, $t),
+        ];
+
+        // El último paciente llamado queda arriba para poder volver a llamarlo.
+        $ultimo = $this->ultimoLlamado($panel, $def);
+        $turnos = collect($ultimo ? [$fila($ultimo, true)] : [])
+            ->concat($consulta->get()->map(fn (Turno $t) => $fila($t)))
+            ->values();
 
         return response()->json([
             'data' => $turnos,
@@ -100,6 +107,8 @@ class ColaController extends Controller
                 'icono' => $def['icono'],
                 'mostrar_turno' => $def['mostrar_turno'],
                 'mostrar_estado' => $def['mostrar_estado'],
+                'resumen_estados' => $def['resumen_estados'],
+                'hora_grande' => $def['hora_grande'],
                 'sondeo' => $def['sondeo'],
                 'etiqueta_hora' => $def['etiqueta_hora'],
                 'estado_campo' => $def['estado'],
@@ -121,8 +130,19 @@ class ColaController extends Controller
         abort_unless(isset($def['acciones'][$accion]), 404);
         $a = $def['acciones'][$accion];
 
-        // Solo se puede actuar sobre turnos que el panel muestra.
         $fijo = ConsultorioDeTrabajo::exigir($panel);
+
+        if ($accion === 'volver_a_llamar') {
+            $turno = $this->ultimoLlamado($panel, $def);
+            if ($turno?->id_turno !== $id) {
+                return response()->json(['message' => 'Ese turno ya no se puede volver a llamar; actualiza la lista.'], 409);
+            }
+            ($a['ejecutar'])($turno, null);
+
+            return response()->json(['ok' => true, 'estado' => $turno->refresh()->{$def['estado']}]);
+        }
+
+        // Solo se puede actuar sobre turnos que el panel muestra.
         $consulta = ($def['cola'])(Turno::query());
         $this->soloMiConsultorio($panel, $fijo, $consulta);
         $turno = $consulta->where('id_turno', $id)->firstOrFail();
@@ -138,6 +158,11 @@ class ColaController extends Controller
 
         ($a['ejecutar'])($turno, $valor);
 
+        // Se recuerda a quién llamó este usuario para ofrecerle "volver a llamar".
+        if (isset($def['ultimo']) && in_array($accion, ['llamar', 'llamar_consulta'], true)) {
+            session(["ultimo_llamado.$panel" => $turno->id_turno]);
+        }
+
         return response()->json(['ok' => true, 'estado' => $turno->refresh()->{$def['estado']}]);
     }
 
@@ -149,6 +174,15 @@ class ColaController extends Controller
         if ($panel === 'consulta-medica-urgencias' && $consultorio && config('turnos.solo_mi_consultorio')) {
             $consulta->where('fk_consultorio_consulta', $consultorio);
         }
+    }
+
+    private function ultimoLlamado(string $panel, array $def): ?Turno
+    {
+        $id = session("ultimo_llamado.$panel");
+
+        return $id && isset($def['ultimo'])
+            ? ($def['ultimo'])(Turno::query()->with($def['con'])->where('id_turno', $id))->first()
+            : null;
     }
 
     private function pideConsultorio(array $accion): bool
@@ -208,7 +242,14 @@ class ColaController extends Controller
         $finalizar = fn () => ['texto' => 'Finalizar atención', 'icono' => 'task_alt', 'tono' => 'neutro', 'campo_estado' => 'estado', 'estados' => ['llamado'],
             'confirmar' => '¿Está seguro de finalizar la atención?', 'ejecutar' => fn ($t) => $g->finalizarAtencion($t)];
 
+        $volverUltimo = ['texto' => 'Volver a llamar', 'icono' => 'replay', 'tono' => 'ambar', 'campo_estado' => 'estado', 'estados' => [],
+            'ejecutar' => fn ($t) => $g->volverALlamar($t)];
+        // Consulta médica: el llamado sigue en pantalla unos minutos o hasta que llamen a otro.
+        $ultimoConsulta = fn ($q) => $q->where('estado_consulta_medica', 'atendido')->where('estado', '!=', 'no_atendido')
+            ->where('llamado_en', '>=', now()->subMinutes(GestionTurno::MINUTOS_PARA_VOLVER_A_LLAMAR));
+
         $consultaMedica = fn (bool $registrarUsuario) => [
+            'volver_a_llamar' => $volverUltimo,
             'llamar_consulta' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado_consulta_medica', 'estados' => ['pendiente'],
                 'campo' => ['nombre' => 'fk_consultorio_consulta', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'consulta_medica_urgencias'],
                 'ejecutar' => fn ($t, $v) => $u->llamarConsultaMedica($t, (int) $v, $registrarUsuario)],
@@ -216,12 +257,12 @@ class ColaController extends Controller
                 'campo' => $motivos(GestionTurnoUrgencias::MOTIVOS_CANCELACION_CONSULTA_MEDICA), 'ejecutar' => fn ($t, $v) => $u->cancelarConsultaMedica($t, $v)],
         ];
 
-        $base = ['prioridad_especial' => false, 'prioridad_triage' => false, 'mostrar_turno' => true, 'mostrar_estado' => true, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
+        $base = ['prioridad_especial' => false, 'prioridad_triage' => false, 'mostrar_turno' => true, 'mostrar_estado' => true, 'resumen_estados' => true, 'hora_grande' => false, 'urgencias' => false, 'sondeo' => 60, 'estado' => 'estado', 'hora' => 'hora', 'orden' => 'hora', 'etiqueta_hora' => 'Hora', 'con' => ['paciente', 'modulo', 'consultorio']];
 
         return match ($panel) {
             'urgencias' => array_merge($base, [
                 'titulo' => 'Urgencias · Admisiones', 'subtitulo' => 'Pacientes de urgencias en admisiones', 'icono' => 'emergency',
-                'urgencias' => true, 'sondeo' => 10, 'estado' => 'estado_admisiones', 'hora' => 'hora_ingreso_cola', 'orden' => 'hora_ingreso_cola', 'etiqueta_hora' => 'Esperando desde',
+                'urgencias' => true, 'estado' => 'estado_admisiones', 'hora' => 'hora_ingreso_cola', 'orden' => 'hora_ingreso_cola', 'etiqueta_hora' => 'Esperando desde',
                 'cola' => fn ($q) => ColasDeTurnos::urgenciasAdmisiones($q),
                 'acciones' => [
                     'llamar_admisiones' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado_admisiones', 'estados' => ['pendiente'],
@@ -242,21 +283,24 @@ class ColaController extends Controller
             ]),
             'consulta-medica-urgencias' => array_merge($base, [
                 'titulo' => 'Consulta médica · Urgencias', 'subtitulo' => 'Pacientes pendientes de consulta médica', 'icono' => 'assignment_ind', 'mostrar_turno' => false, 'mostrar_estado' => false, 'prioridad_triage' => true,
-                'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
+                'urgencias' => true, 'hora_grande' => true, 'ultimo' => $ultimoConsulta, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaUrgencias($q), 'acciones' => $consultaMedica(false),
             ]),
             'consulta-medica-prepagada' => array_merge($base, [
                 'titulo' => 'Consulta médica · Prepagada', 'subtitulo' => 'Pacientes prepagados pendientes de consulta médica', 'icono' => 'health_and_safety', 'mostrar_turno' => false, 'mostrar_estado' => false, 'prioridad_triage' => true,
-                'urgencias' => true, 'sondeo' => 10, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
+                'urgencias' => true, 'hora_grande' => true, 'ultimo' => $ultimoConsulta, 'hora' => 'hora_ingreso_consulta_medica', 'orden' => 'hora_ingreso_consulta_medica', 'etiqueta_hora' => 'Esperando desde',
                 'estado' => 'estado_consulta_medica', 'con' => ['paciente', 'consultorio', 'consultorioConsulta'],
                 'cola' => fn ($q) => ColasDeTurnos::consultaMedicaPrepagada($q), 'acciones' => $consultaMedica(true),
             ]),
             'consultorio-urgencias' => array_merge($base, [
                 'titulo' => 'Consultorio · Triage', 'subtitulo' => 'Pacientes asignados a consultorio de triage', 'icono' => 'local_hospital',
-                'urgencias' => true, 'sondeo' => 5, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'prioridad_especial' => true, 'con' => ['paciente', 'consultorio'],
+                'mostrar_estado' => false, 'resumen_estados' => false,
+                // Triage: sigue "llamado_medico" (así se sigue revisando su nivel) y sale de pantalla al llamar a otro.
+                'ultimo' => fn ($q) => $q->where('motivo', 'urgencias')->where('estado', 'llamado_medico'),
+                'urgencias' => true, 'hora' => 'hora_atendido', 'orden' => 'hora_atendido', 'etiqueta_hora' => 'Asignado a las', 'prioridad_especial' => true, 'con' => ['paciente', 'consultorio'],
                 'cola' => fn ($q) => ColasDeTurnos::consultorioUrgencias($q),
-                'acciones' => ['llamar' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['asignado'],
+                'acciones' => ['volver_a_llamar' => $volverUltimo, 'llamar' => ['texto' => 'Llamar', 'icono' => 'campaign', 'tono' => 'primario', 'campo_estado' => 'estado', 'estados' => ['asignado'],
                     'campo' => ['nombre' => 'fk_consultorio', 'etiqueta' => 'Consultorio', 'tabla' => 'consultorio', 'pk' => 'id_consultorio', 'area' => 'urgencias'],
                     'ejecutar' => fn ($t, $v) => $u->llamarDesdeConsultorio($t, (int) $v)]],
             ]),

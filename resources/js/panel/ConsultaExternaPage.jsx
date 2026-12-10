@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
-import { useSondeo } from './hooks';
+import { conEsperaMinima, useSondeo } from './hooks';
 import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 // Qué hace cada botón. "campo" indica qué lista pide el formulario del botón.
@@ -23,6 +23,11 @@ const ESTADOS = {
 const PRIORIDADES = { Alta: 'rojo', Media: 'ambar', Baja: 'verde' };
 
 const URL = '/panel/api/consulta-externa';
+const MOTIVOS = {
+    'consulta externa': { tono: 'primario', icono: 'medical_services' },
+    laboratorio: { tono: 'acento', icono: 'science' },
+    'pendiente para facturar': { tono: 'ambar', icono: 'receipt_long' },
+};
 
 export default function ConsultaExternaPage() {
     const avisar = useAvisos();
@@ -36,6 +41,7 @@ export default function ConsultaExternaPage() {
     const [valor, setValor] = useState('');
     const [error, setError] = useState('');
     const [enviando, setEnviando] = useState(false);
+    const [enCurso, setEnCurso] = useState(null); // 'turno:accion' del botón que está trabajando
 
     const cargar = useCallback(async () => {
         setCargando(true);
@@ -77,8 +83,11 @@ export default function ConsultaExternaPage() {
     const ejecutar = async (turno, accion, cuerpo) => {
         setEnviando(true);
         setError('');
-        const r = await api(`${URL}/turnos/${turno.id}/${accion}`, { method: 'POST', body: cuerpo });
+        setEnCurso(`${turno.id}:${accion}`);
+        const peticion = api(`${URL}/turnos/${turno.id}/${accion}`, { method: 'POST', body: cuerpo });
+        const r = await (accion === 'volver-a-llamar' ? conEsperaMinima(peticion) : peticion);
         setEnviando(false);
+        setEnCurso(null);
 
         if (r.ok) {
             avisar(ACCIONES[accion].ok);
@@ -150,21 +159,23 @@ export default function ConsultaExternaPage() {
                         return (
                             <article key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-3 rounded-cabecera border-l-4 bg-white p-4 shadow-cabecera ${estado.borde}`}>
                                 <div className="flex w-full flex-shrink-0 items-baseline gap-3 sm:block sm:w-24 sm:text-center">
-                                    <div className="text-submenu font-semibold text-gray-400">Turno</div>
-                                    <div className="text-xl font-bold leading-6 text-primario">{t.turno}</div>
-                                    <div className="mt-0.5 text-submenu text-gray-500">{formatoHora(t.hora)}</div>
+                                    <div className="text-xl font-bold leading-6 text-primario">{formatoHora(t.hora)}</div>
                                 </div>
 
                                 <div className="min-w-0 flex-1 basis-60">
                                     <h3 className="truncate text-lg font-bold text-tinta">{t.paciente}</h3>
                                     <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-submenu text-gray-500">
                                         <Dato icono="badge">{t.documento ?? '-'}</Dato>
-                                        <Dato icono="label">{t.motivo ? t.motivo[0].toUpperCase() + t.motivo.slice(1) : '-'}</Dato>
                                         {t.ventanilla && <Dato icono="support_agent">{t.ventanilla}</Dato>}
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2">
+                                    {t.motivo && (
+                                        <Etiqueta tono={MOTIVOS[t.motivo.toLowerCase()]?.tono ?? 'gris'} icono={MOTIVOS[t.motivo.toLowerCase()]?.icono ?? 'label'}>
+                                            {t.motivo[0].toUpperCase() + t.motivo.slice(1)}
+                                        </Etiqueta>
+                                    )}
                                     <Etiqueta tono={PRIORIDADES[t.prioridad]} icono="flag">
                                         {t.prioridad}
                                     </Etiqueta>
@@ -175,8 +186,8 @@ export default function ConsultaExternaPage() {
 
                                 <div className="flex flex-wrap gap-2">
                                     {t.acciones.map((a) => (
-                                        <Boton key={a} pequeno tono={ACCIONES[a].tono} icono={ACCIONES[a].icono} onClick={() => pulsar(t, a)}>
-                                            {ACCIONES[a].etiqueta}
+                                        <Boton key={a} pequeno tono={ACCIONES[a].tono} icono={ACCIONES[a].icono} cargando={enCurso === `${t.id}:${a}`} disabled={enCurso !== null} onClick={() => pulsar(t, a)}>
+                                            {enCurso === `${t.id}:${a}` ? (a === 'volver-a-llamar' ? 'Volviendo a llamar…' : 'Cargando…') : ACCIONES[a].etiqueta}
                                         </Boton>
                                     ))}
                                 </div>
@@ -189,7 +200,6 @@ export default function ConsultaExternaPage() {
             {modal && (
                 <Modal titulo={def.etiqueta} icono={def.icono} onCerrar={() => setModal(null)}>
                     <p className="mb-4 flex items-center gap-2 text-cuerpo font-semibold text-tinta">
-                        <span className="rounded-full bg-primario-claro px-2.5 py-0.5 text-submenu text-primario">{modal.turno.turno}</span>
                         {modal.turno.paciente}
                     </p>
 

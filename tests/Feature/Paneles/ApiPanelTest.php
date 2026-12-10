@@ -171,7 +171,7 @@ class ApiPanelTest extends PruebaTurnos
         $anterior = $this->crearTurno(['estado' => 'llamado_medico', 'fk_consultorio' => $consultorio]);
         $nuevo = $this->crearTurno(['estado' => 'asignado', 'fk_consultorio' => $consultorio]);
 
-        $this->getJson('/panel/api/medico/turnos')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $nuevo->id_turno);
+        $this->getJson('/panel/api/medico/turnos')->assertJsonCount(2, 'data')->assertJsonPath('data.0.llamado', true)->assertJsonPath('data.1.id', $nuevo->id_turno);
         $this->postJson("/panel/api/medico/turnos/{$nuevo->id_turno}/llamar")->assertOk()->assertJson(['estado' => 'llamado_medico']);
 
         $this->assertSame('facturar', $anterior->refresh()->estado);

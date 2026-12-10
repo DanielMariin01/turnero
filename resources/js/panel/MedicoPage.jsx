@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
-import { useSondeo } from './hooks';
-import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Icono, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
+import { conEsperaMinima, useSondeo } from './hooks';
+import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Icono, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 const URL = '/panel/api/medico';
 
 /**
- * Panel del médico: solo "Llamar". Al llamar a un paciente, el anterior del mismo consultorio
+ * Panel del médico: "Llamar" y "Volver a llamar". Al llamar a un paciente, el anterior del mismo consultorio
  * pasa solo a facturar (lo hace el servidor), por eso no hay botones de facturar ni cancelar.
  */
 export default function MedicoPage() {
@@ -30,8 +30,8 @@ export default function MedicoPage() {
         setCargando(false);
     }, [consultorio]);
 
-    // Misma frecuencia que el panel de Filament (cada 5 s).
-    useSondeo(cargar, 5000, [consultorio]);
+    // Cada 60 s; además se recarga al instante tras cada llamado.
+    useSondeo(cargar, 60000, [consultorio]);
 
     const visibles = useMemo(() => {
         const q = busqueda.trim().toLowerCase();
@@ -40,7 +40,8 @@ export default function MedicoPage() {
 
     const llamar = async (turno) => {
         setLlamando(turno.id);
-        const r = await api(`${URL}/turnos/${turno.id}/llamar`, { method: 'POST' });
+        const peticion = api(`${URL}/turnos/${turno.id}/${turno.llamado ? 'volver-a-llamar' : 'llamar'}`, { method: 'POST' });
+        const r = await (turno.llamado ? conEsperaMinima(peticion) : peticion);
         setLlamando(null);
 
         if (r.ok) avisar(`Se llamó a ${turno.paciente}`);
@@ -59,7 +60,7 @@ export default function MedicoPage() {
             />
 
             <div className="mb-5 grid grid-cols-2 gap-3 desk:grid-cols-4">
-                <Resumen tono="primario" icono="groups" titulo="Pacientes asignados" valor={turnos.length} />
+                <Resumen tono="primario" icono="groups" titulo="Pacientes asignados" valor={turnos.filter((t) => !t.llamado).length} />
             </div>
 
             <div className="mb-5 flex flex-wrap gap-3">
@@ -84,6 +85,11 @@ export default function MedicoPage() {
                                     <Icono nombre="meeting_room" tamano={14} />
                                     {t.consultorio ?? '-'}
                                 </span>
+                                {t.llamado && (
+                                    <Etiqueta tono="verde" icono="campaign">
+                                        Llamado
+                                    </Etiqueta>
+                                )}
                             </div>
 
                             <h3 className="truncate text-lg font-bold text-tinta">{t.paciente}</h3>
@@ -92,8 +98,8 @@ export default function MedicoPage() {
                                 <Dato icono="schedule">Asignado a las {formatoHora(t.hora)}</Dato>
                             </div>
 
-                            <Boton disabled={llamando === t.id} icono="campaign" onClick={() => llamar(t)} className="mt-auto w-full">
-                                {llamando === t.id ? 'Llamando…' : 'Llamar'}
+                            <Boton tono={t.llamado ? 'ambar' : 'primario'} cargando={llamando === t.id} disabled={llamando !== null} icono={t.llamado ? 'replay' : 'campaign'} onClick={() => llamar(t)} className="mt-auto w-full">
+                                {llamando === t.id ? (t.llamado ? 'Volviendo a llamar…' : 'Llamando…') : t.llamado ? 'Volver a llamar' : 'Llamar'}
                             </Boton>
                         </article>
                     ))}

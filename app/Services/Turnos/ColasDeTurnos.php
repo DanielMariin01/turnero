@@ -51,6 +51,16 @@ class ColasDeTurnos
             ->where('motivo', '!=', 'urgencias');
     }
 
+    /** Médico: el último paciente llamado de cada consultorio, mientras se pueda volver a llamar. */
+    public static function medicoLlamados(Builder $consulta): Builder
+    {
+        return $consulta
+            ->hoy()
+            ->where('estado', 'llamado_medico')
+            ->where('motivo', '!=', 'urgencias')
+            ->where('updated_at', '>=', now()->subMinutes(GestionTurno::MINUTOS_PARA_VOLVER_A_LLAMAR));
+    }
+
     /** Urgencias, admisiones: turnos de urgencias (desde ayer) pendientes o ya llamados por admisiones. */
     public static function urgenciasAdmisiones(Builder $consulta): Builder
     {

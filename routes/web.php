@@ -46,6 +46,7 @@ Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson
 
     Route::get('/medico/turnos', [\App\Http\Controllers\Panel\MedicoController::class, 'turnos']);
     Route::post('/medico/turnos/{id}/llamar', [\App\Http\Controllers\Panel\MedicoController::class, 'llamar'])->whereNumber('id');
+    Route::post('/medico/turnos/{id}/volver-a-llamar', [\App\Http\Controllers\Panel\MedicoController::class, 'volverALlamar'])->whereNumber('id');
 
     // Administración (usuarios, módulos, consultorios, videos, historial y reportes). Cada controlador revisa el permiso de su recurso.
     Route::prefix('admin')->group(function () {
