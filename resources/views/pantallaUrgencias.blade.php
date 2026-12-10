@@ -49,17 +49,15 @@
             <div class="tabla-horizontal-container">
                 <table class="tabla-horizontal tabla-fichas">
                     <colgroup>
-                        <col style="width: 14%">
-                        <col style="width: 36%">
-                        <col style="width: 34%">
                         <col style="width: 16%">
+                        <col style="width: 44%">
+                        <col style="width: 40%">
                     </colgroup>
                     <thead>
                         <tr>
                             <th>Turno</th>
                             <th>Paciente</th>
                             <th>Ubicación</th>
-                            <th>Hora</th>
                         </tr>
                     </thead>
                     <tbody id="tablaTurnos">
@@ -276,15 +274,6 @@
 
                             tdUbicacion.textContent = ubicacion;
                             tr.appendChild(tdUbicacion);
-
-                            // Columna Hora
-                            var tdHora = document.createElement('td');
-                            var fecha = new Date(t.updated_at);
-                            var horas = fecha.getHours() % 12 || 12;
-                            var minutos = fecha.getMinutes().toString().padStart(2, '0');
-                            var ampm = fecha.getHours() >= 12 ? 'PM' : 'AM';
-                            tdHora.textContent = horas + ':' + minutos + ' ' + ampm;
-                            tr.appendChild(tdHora);
 
                             tbody.appendChild(tr);
                         });
