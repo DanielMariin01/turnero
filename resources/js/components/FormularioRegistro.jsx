@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
+import "../pages/kiosco.css";
 
 export default function FormularioRegistro() {
   const navigate = useNavigate();
@@ -410,14 +411,14 @@ export default function FormularioRegistro() {
     const numeros = "1234567890".split("");
 
     return (
-      <div className="w-full bg-gray-800 p-3 rounded-t-2xl shadow-2xl">
+      <div className="w-full bg-primario-800 p-3 rounded-t-2xl shadow-submenu">
         {/* Fila de números */}
         <div className="flex justify-center gap-1.5 mb-2">
           {numeros.map((num) => (
             <button
               key={num}
               onClick={() => onClickTecla(num)}
-              className="bg-gray-700 text-white p-2 rounded-lg text-lg font-bold hover:bg-gray-600 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
+              className="bg-primario-claro text-primario p-2 rounded-lg text-kiosco-menu font-bold hover:bg-white w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {num}
             </button>
@@ -430,7 +431,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -443,7 +444,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -454,7 +455,7 @@ export default function FormularioRegistro() {
         <div className="flex justify-center gap-1.5 mb-2">
           <button
             onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-xs sm:text-sm transition-all active:scale-95"
+            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-kiosco-nota transition-all active:scale-95"
           >
             ← DEL
           </button>
@@ -463,7 +464,7 @@ export default function FormularioRegistro() {
             <button
               key={letra}
               onClick={() => onClickTecla(letra)}
-              className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
+              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
             >
               {letra}
             </button>
@@ -471,7 +472,7 @@ export default function FormularioRegistro() {
 
           <button
             onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-xs sm:text-sm transition-all active:scale-95"
+            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-kiosco-nota transition-all active:scale-95"
           >
             DEL →
           </button>
@@ -481,7 +482,7 @@ export default function FormularioRegistro() {
         <div className="flex justify-center gap-1.5">
           <button
             onClick={() => onClickTecla(" ")}
-            className="bg-blue-500 text-white p-2 rounded-lg font-bold hover:bg-blue-600 flex-1 h-12 text-base transition-all active:scale-95"
+            className="bg-secundario text-white p-2 rounded-lg font-bold hover:bg-secundario-600 flex-1 h-12 text-kiosco-menu transition-all active:scale-95"
           >
             ESPACIO
           </button>
@@ -505,126 +506,113 @@ export default function FormularioRegistro() {
   // ============================================
   // RENDER
   // ============================================
+  const estiloCampo =
+    "w-full rounded-cabecera border-2 border-gray-300 px-3 py-2 text-kiosco-cuerpo text-tinta focus:border-primario focus:outline-none";
+  const estiloEtiqueta = "block text-kiosco-menu font-bold text-tinta";
+  const estiloBoton =
+    "flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-6 py-2 text-kiosco-menu font-bold shadow-cabecera transition-all active:scale-95";
+
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="flex h-screen w-full flex-col font-asap">
       {/* FORMULARIO - PARTE SUPERIOR */}
-      <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
-        <div className="w-full max-w-5xl bg-white shadow-2xl rounded-2xl p-6">
-          <h2 className="text-3xl font-bold mb-4 text-center text-indigo-700">
-            Registro de Paciente
-          </h2>
+      <div className="flex flex-1 overflow-auto p-2">
+        {/* m-auto: centra sin cortar la parte de arriba cuando no cabe */}
+        <div className="m-auto w-full max-w-5xl rounded-2xl bg-white px-5 py-3 shadow-submenu">
+          <h1 className="text-center text-kiosco-titulo font-bold text-primario">Registro de Paciente</h1>
 
           {/* INSTRUCCIONES DE ESCANEO */}
-          <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-indigo-500 rounded-lg">
-            <div className="flex items-start gap-3">
-              <svg className="w-6 h-6 text-indigo-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-              </svg>
-              <div className="flex-1">
-                <p className="font-semibold text-indigo-800 text-lg mb-1">📱 Escaneo rápido de cédula</p>
-                <p className="text-indigo-700 text-sm">
-                  Escanee el código de barras del <strong>reverso de la cédula</strong> para completar automáticamente los datos
-                </p>
-              </div>
-            </div>
+          <div className="mt-2 flex items-center gap-3 rounded-cabecera bg-primario-claro px-4 py-2">
+            <svg className="h-6 w-6 flex-shrink-0 text-primario" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+            <p className="text-kiosco-cuerpo text-tinta">
+              <strong className="text-primario">Escaneo rápido:</strong> pase el código de barras del{" "}
+              <strong>reverso de la cédula</strong> para completar los datos automáticamente.
+            </p>
           </div>
 
-          {/* MENSAJE DE ESTADO DE ESCANEO */}
+          {/* MENSAJE DE ESTADO DE ESCANEO (el texto ya trae su ícono) */}
           {mensajeEscaneo && (
-            <div className={`mb-4 p-3 rounded-lg border-l-4 transition-all ${mensajeEscaneo.tipo === 'success'
-              ? 'bg-green-50 border-green-500 text-green-800'
-              : mensajeEscaneo.tipo === 'warning'
-                ? 'bg-yellow-50 border-yellow-500 text-yellow-800'
-                : 'bg-red-50 border-red-500 text-red-800'
-              }`}>
-              <p className="font-semibold flex items-center gap-2">
-                {mensajeEscaneo.tipo === 'success' && '✅'}
-                {mensajeEscaneo.tipo === 'warning' && '⚠️'}
-                {mensajeEscaneo.tipo === 'error' && '❌'}
-                {mensajeEscaneo.texto}
-              </p>
-            </div>
+            <p
+              className={`mt-3 rounded-cabecera border-l-4 px-4 py-2 text-kiosco-cuerpo font-bold ${mensajeEscaneo.tipo === 'success'
+                ? 'border-green-600 bg-verde-claro text-green-700'
+                : mensajeEscaneo.tipo === 'warning'
+                  ? 'border-amber-600 bg-ambar-claro text-amber-700'
+                  : 'border-red-600 bg-red-50 text-red-700'
+                }`}
+            >
+              {mensajeEscaneo.texto}
+            </p>
           )}
 
-          {/* CAMPOS EN HORIZONTAL */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-            <input
-              type="text"
-              name="nombre"
-              placeholder="Nombre"
-              className="border-2 border-gray-300 p-3 rounded-lg w-full text-base focus:border-indigo-500 focus:outline-none transition-all"
-              value={paciente.nombre}
-              onFocus={(e) => (inputActivo.current = e.target)}
-              onChange={(e) => handleChange("nombre", e.target.value)}
-            />
+          {/* CAMPOS */}
+          <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+            <label>
+              <span className={estiloEtiqueta}>Nombre</span>
+              <input
+                type="text"
+                name="nombre"
+                className={estiloCampo}
+                value={paciente.nombre}
+                onFocus={(e) => (inputActivo.current = e.target)}
+                onChange={(e) => handleChange("nombre", e.target.value)}
+              />
+            </label>
 
-            <input
-              type="text"
-              name="apellido"
-              placeholder="Apellido"
-              className="border-2 border-gray-300 p-3 rounded-lg w-full text-base focus:border-indigo-500 focus:outline-none transition-all"
-              value={paciente.apellido}
-              onFocus={(e) => (inputActivo.current = e.target)}
-              onChange={(e) => handleChange("apellido", e.target.value)}
-            />
+            <label>
+              <span className={estiloEtiqueta}>Apellido</span>
+              <input
+                type="text"
+                name="apellido"
+                className={estiloCampo}
+                value={paciente.apellido}
+                onFocus={(e) => (inputActivo.current = e.target)}
+                onChange={(e) => handleChange("apellido", e.target.value)}
+              />
+            </label>
 
-            <select
-              name="tipo_documento"
-              className="border-2 border-gray-300 p-3 rounded-lg w-full text-base focus:border-indigo-500 focus:outline-none transition-all"
-              value={paciente.tipo_documento}
-              onFocus={(e) => (inputActivo.current = null)}
-              onChange={(e) => handleChange("tipo_documento", e.target.value)}
-            >
-              <option value="">Tipo de documento</option>
-              <option value="CC">Cédula de ciudadanía</option>
-              <option value="TI">Tarjeta de identidad</option>
-              <option value="CE">Cédula de extranjería</option>
-              <option value="PA">Pasaporte</option>
-              <option value="RC">Registro Civil</option>
-            </select>
+            <label>
+              <span className={estiloEtiqueta}>Tipo de documento</span>
+              <select
+                name="tipo_documento"
+                className={`${estiloCampo} bg-white`}
+                value={paciente.tipo_documento}
+                onFocus={() => (inputActivo.current = null)}
+                onChange={(e) => handleChange("tipo_documento", e.target.value)}
+              >
+                <option value="">Seleccione...</option>
+                <option value="CC">Cédula de ciudadanía</option>
+                <option value="TI">Tarjeta de identidad</option>
+                <option value="CE">Cédula de extranjería</option>
+                <option value="PA">Pasaporte</option>
+                <option value="RC">Registro Civil</option>
+              </select>
+            </label>
 
-            <input
-              type="text"
-              name="numero_documento"
-              placeholder="Número de documento"
-              className="border-2 border-gray-300 p-3 rounded-lg w-full text-base focus:border-indigo-500 focus:outline-none transition-all"
-              value={paciente.numero_documento}
-              onFocus={(e) => (inputActivo.current = e.target)}
-              onChange={(e) =>
-                handleChange("numero_documento", e.target.value.replace(/\D/g, ""))
-              }
-            />
+            <label>
+              <span className={estiloEtiqueta}>Número de documento</span>
+              <input
+                type="text"
+                name="numero_documento"
+                className={estiloCampo}
+                value={paciente.numero_documento}
+                onFocus={(e) => (inputActivo.current = e.target)}
+                onChange={(e) =>
+                  handleChange("numero_documento", e.target.value.replace(/\D/g, ""))
+                }
+              />
+            </label>
           </div>
 
           {/* BOTONES DE ACCIÓN */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-5">
-            <button
-              className="bg-green-600 text-white px-6 py-3 rounded-lg w-full text-lg font-bold hover:bg-green-700 transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2"
-              onClick={handleGuardar}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-              </svg>
-              Guardar Registro
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <button type="button" className={`${estiloBoton} border-primario bg-primario text-white`} onClick={handleGuardar}>
+              Guardar registro
             </button>
-
-            <button
-              className="bg-gray-500 text-white px-6 py-3 rounded-lg text-lg font-bold hover:bg-gray-600 transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2"
-              onClick={limpiarFormulario}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+            <button type="button" className={`${estiloBoton} border-primario bg-white text-primario`} onClick={limpiarFormulario}>
               Limpiar
             </button>
-
-            <button
-              className="bg-red-600 text-white px-6 py-3 rounded-lg w-full text-lg font-bold hover:bg-red-700 transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2"
-              onClick={() => navigate(-1)}
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <button type="button" className={`${estiloBoton} border-red-600 bg-white text-red-600`} onClick={() => navigate(-1)}>
               Cancelar
             </button>
           </div>
@@ -636,4 +624,3 @@ export default function FormularioRegistro() {
     </div>
   );
 }
-

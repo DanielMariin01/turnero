@@ -1,0 +1,9 @@
+/* Fuente Asap en el kiosco (archivos en public/fonts/asap). */
+@font-face { font-family: 'Asap'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/asap/asap-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Asap'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/asap/asap-latin-700-normal.woff2') format('woff2'); }
+
+/* Tamaños del kiosco: la escala de la guía agrandada para leer a distancia en la pantalla táctil. */
+.text-kiosco-nota { font-size: 18px; line-height: 24px; }
+.text-kiosco-cuerpo { font-size: 22px; line-height: 30px; }
+.text-kiosco-menu { font-size: 24px; line-height: 30px; }
+.text-kiosco-titulo { font-size: 32px; line-height: 40px; }

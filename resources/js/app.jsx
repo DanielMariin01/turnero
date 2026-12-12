@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "../css/app.css";
 import AppRouter from "./router";
 import PantallaTurnos from "./components/PantallaTurnos";
+import FondoSalud from "./components/FondoSalud";
 
 // Panel del personal (se carga aparte: el kiosco no descarga nada de esto)
 const PanelApp = lazy(() => import("./panel/PanelApp"));
@@ -11,7 +12,8 @@ const IngresoPage = lazy(() => import("./panel/IngresoPage"));
 // Componente principal
 function App() {
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-clinica from-blue-50 to-white">
+    <div className="relative isolate min-h-screen flex flex-col justify-center items-center">
+      <FondoSalud />
       < AppRouter/>
     </div>
   );

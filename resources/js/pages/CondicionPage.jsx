@@ -1,67 +1,44 @@
-import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import Tarjeta from "../components/Tarjeta";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-
-
-// Imágenes
+import OpcionKiosco from "../components/OpcionKiosco";
+import PantallaKiosco from "../components/PantallaKiosco";
+import useVolverAlInicio from "../hooks/useVolverAlInicio";
+import { MODO_PRUEBA } from "../modoPrueba";
 import gestante from "../../imagenes/gestante.png";
-import movilidad_reducida1 from "../../imagenes/movilidad_reducida1.png";
-import adulto_mayor from "../../imagenes/adulto_mayor.png";
-import adulto_niño from "../../imagenes/adulto_niño.png";
+import movilidadReducida from "../../imagenes/movilidad_reducida1.png";
+import adultoMayor from "../../imagenes/adulto_mayor.png";
+import adultoNino from "../../imagenes/adulto_niño.png";
+import ninguna from "../../imagenes/kiosco/ninguna.svg";
+
+// `condicion` es el valor que se guarda en el turno: no cambiarlo al editar el título.
+const OPCIONES = [
+  { titulo: "Gestante", condicion: "gestante", imagen: gestante },
+  { titulo: "Movilidad Reducida", condicion: "movilidad_reducida", imagen: movilidadReducida },
+  { titulo: "Adulto Mayor", condicion: "adulto_mayor", imagen: adultoMayor },
+  { titulo: "Acompañado por un menor", condicion: "acompañado_con_un_menor", imagen: adultoNino },
+  { titulo: "No tengo", condicion: "ninguna", imagen: ninguna },
+];
 
 export default function CondicionPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const paciente = location.state?.paciente || null;
+  const paciente = location.state?.paciente;
   const motivo = location.state?.motivo || null;
 
-  const [condicion, setCondicion] = useState("ninguna");
-  const [cargando, setCargando] = useState(false);
+  useVolverAlInicio();
 
-
-  useEffect(() => {
-    let timer = setTimeout(() => {
-      navigate("/"); // ⬅ Ajusta la ruta si tu menú principal es diferente
-    }, 20000); // 20 segundos
-
-    const resetTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        navigate("/");
-      }, 20000);
-    };
-
-    window.addEventListener("mousemove", resetTimer);
-    window.addEventListener("keydown", resetTimer);
-    window.addEventListener("click", resetTimer);
-    window.addEventListener("touchstart", resetTimer);
-
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("mousemove", resetTimer);
-      window.removeEventListener("keydown", resetTimer);
-      window.removeEventListener("click", resetTimer);
-      window.removeEventListener("touchstart", resetTimer);
-    };
-  }, [navigate]);
-
-
-
+  // Sin paciente (por ejemplo, al recargar o escribir la ruta) se vuelve al ingreso.
+  if (!paciente) return <Navigate to="/" replace />;
 
   const generarYGuardarTurno = async (condicion) => {
-
-    if (!paciente) {
-      return alert("no se encontraron datos del paciente")
-    }
     Swal.fire({
       html: `
     <div style="display: flex; flex-direction: column; align-items: center;">
       
       <div class="loader-hospital"></div>
 
-      <h2 style="font-size: 55px; font-weight: bold; color: #00B5B5; margin-top: 20px;">
+      <h2 style="font-size: 55px; font-weight: bold; color: #5B6BB1; margin-top: 20px;">
         Generando tu turno
       </h2>
 
@@ -80,25 +57,25 @@ export default function CondicionPage() {
       }
     });
 
-
+    // Prueba: no se llama al servidor; se muestra un turno de ejemplo.
+    if (MODO_PRUEBA) {
+      await new Promise((listo) => setTimeout(listo, 800));
+      Swal.close();
+      navigate("/turno", { state: { turno: { numero_turno: "PRUEBA", motivo, condicion, paciente } } });
+      return;
+    }
 
     try {
-
       const payload = {
         fk_paciente: paciente.id_paciente ?? null,           // si usas id en BD local
         motivo: motivo,
         condicion: condicion,
-
       };
 
       const res = await fetch("/api/turno", {
-
-
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-
-
       });
       const data = await res.json();
 
@@ -110,78 +87,41 @@ export default function CondicionPage() {
           text: data.message || "Error al generar el turno",
         });
         return;
-
       }
 
       Swal.close();
 
       navigate("/turno", { state: { turno: data.turno } });
-
     } catch (error) {
       console.error(error);
-      alert("Error de conexión con el servidor");
-      setCargando(false);
+      // Reemplaza el aviso de "Generando tu turno" para que no quede bloqueando el kiosco.
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Error de conexión con el servidor",
+      });
     }
-
-
-
-
-  }
-
-
+  };
 
   return (
-    <div className="min-h-screen bg-white from-blue-50 to-blue-100 flex flex-col items-center justify-center p-5">
-
-      <div className="bg-color-50 p-6 rounded-2xl shadow-lg text-center mt-6 mb-6">
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-color-900 mb-4">
-          Para atenderte de la mejor manera, ¿podrías indicarnos si presentas
-          alguna condición especial?
-        </h2>
+    <PantallaKiosco
+      titulo="¿Presenta alguna condición especial?"
+      indicacion="Toque una opción para generar su turno"
+      textoVolver="Volver"
+      onVolver={() => navigate("/bienvenida", { state: { paciente } })}
+    >
+      <div className="mx-auto grid w-full max-w-sm gap-6 sm:max-w-3xl sm:grid-cols-2 desk:max-w-none desk:grid-cols-5">
+        {OPCIONES.map((opcion, indice) => (
+          <OpcionKiosco
+            key={opcion.condicion}
+            titulo={opcion.titulo}
+            imagen={opcion.imagen}
+            orden={indice}
+            esIcono
+            onClick={() => generarYGuardarTurno(opcion.condicion)}
+          />
+        ))}
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 justify-items-center">
-        <Tarjeta
-          titulo="Gestante"
-          color="green"
-          imagen={gestante}
-          descripcion="Toque aquí para generar su turno"
-          onClick={() => generarYGuardarTurno("gestante")}
-        />
-
-        <Tarjeta
-          titulo="Movilidad Reducida"
-          color="green"
-          imagen={movilidad_reducida1}
-          descripcion="Toque aquí para generar su turno"
-          onClick={() => generarYGuardarTurno("movilidad_reducida")}
-        />
-
-        <Tarjeta
-          titulo="Adulto mayor"
-          color="green"
-          imagen={adulto_mayor}
-          descripcion="Toque aquí para generar su turno"
-          onClick={() => generarYGuardarTurno("adulto_mayor")}
-        />
-
-        <Tarjeta
-          titulo="Acompañado por un menor"
-          color="green"
-          imagen={adulto_niño}
-          descripcion="Toque aquí para generar su turno"
-          onClick={() => generarYGuardarTurno("acompañado_con_un_menor")}
-        />
-
-        <Tarjeta
-          titulo="No tengo"
-          color="green"
-          descripcion="Toque aquí para generar su turno"
-          onClick={() => generarYGuardarTurno("ninguna")}
-        />
-
-
-      </div>
-    </div>
+    </PantallaKiosco>
   );
 }

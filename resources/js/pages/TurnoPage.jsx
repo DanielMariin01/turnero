@@ -1,131 +1,87 @@
-import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import PantallaKiosco from "../components/PantallaKiosco";
+import useVolverAlInicio from "../hooks/useVolverAlInicio";
 
+// Tiempo sin tocar la pantalla antes de volver al inicio (el mismo que ya tenía).
+const ESPERA_MS = 2000;
 
+// Texto legible de la condición guardada en el turno.
+const CONDICIONES = {
+  gestante: "Gestante",
+  movilidad_reducida: "Movilidad Reducida",
+  adulto_mayor: "Adulto Mayor",
+  "acompañado_con_un_menor": "Acompañado por un menor",
+  ninguna: "Ninguna",
+};
 
+const INDICACIONES = {
+  "Consulta Externa": "Por favor, dirígete a Consulta Externa",
+  "Oncología": "Por favor, dirígete al área de Oncología",
+};
+
+function Dato({ etiqueta, valor }) {
+  return (
+    <div className="rounded-cabecera bg-primario-claro px-4 py-1">
+      <dt className="text-kiosco-nota text-tinta">{etiqueta}</dt>
+      <dd className="text-kiosco-menu font-bold text-primario">{valor}</dd>
+    </div>
+  );
+}
+
+/** Chulo verde que confirma que el turno se generó. */
+function IconoListo() {
+  return (
+    <svg viewBox="0 0 80 80" aria-hidden="true" className="mx-auto mb-2 h-20 w-20">
+      <circle cx="40" cy="40" r="40" className="fill-green-600" />
+      <path d="M23 41l12 12 22-25" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default function TurnoPage() {
-
-
-  const location = useLocation();
-  const turno = location.state?.turno
-  const motivo = location.state?.motivo || null;
+  const turno = useLocation().state?.turno;
   const navigate = useNavigate();
 
+  useVolverAlInicio(ESPERA_MS);
 
-  useEffect(() => {
-    let timer = setTimeout(() => {
-      navigate("/"); // ⬅ Ajusta la ruta si tu menú principal es diferente
-    }, 2000); // 20 segundos
-
-    const resetTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        navigate("/");
-      }, 2000);
-    };
-
-    window.addEventListener("mousemove", resetTimer);
-    window.addEventListener("keydown", resetTimer);
-    window.addEventListener("click", resetTimer);
-    window.addEventListener("touchstart", resetTimer);
-
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("mousemove", resetTimer);
-      window.removeEventListener("keydown", resetTimer);
-      window.removeEventListener("click", resetTimer);
-      window.removeEventListener("touchstart", resetTimer);
-    };
-  }, [navigate]);
+  const volver = () => navigate("/");
 
   if (!turno) {
     return (
-      <div className="p-10 text-center text-3xl text-gray-700 font-semibold">
-        😔 No encontramos la información de tu turno.<br />
-        Por favor, intenta nuevamente o acércate a recepción para recibir ayuda.
-      </div>
+      <PantallaKiosco
+        titulo="No encontramos la información de tu turno"
+        indicacion="Intenta nuevamente o acércate a recepción para recibir ayuda."
+        textoVolver="Volver al inicio"
+        onVolver={volver}
+      />
     );
   }
 
+  const paciente = turno.paciente
+    ? `${turno.paciente.nombre} ${turno.paciente.apellido}`
+    : "Sin nombre registrado";
+
   return (
+    <PantallaKiosco
+      titulo="¡Tu turno está listo!"
+      indicacion={INDICACIONES[turno.motivo] ?? "Por favor, dirígete al área correspondiente"}
+      textoVolver="Volver al inicio"
+      onVolver={volver}
+      icono={<IconoListo />}
+      resumen={
+        <section className="mt-4 flex flex-col overflow-hidden rounded-2xl border-2 border-primario desk:flex-row">
+          <div className="flex flex-col items-center justify-center bg-primario p-4 text-white desk:w-1/2">
+            <p className="text-kiosco-titulo">Tu turno es</p>
+            <p className="text-7xl font-bold sm:text-8xl">{turno.numero_turno}</p>
+          </div>
 
-    <div className="bg-white p-5 sm:p-10 rounded-3xl shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-10 border-4 border-color-200 w-full max-w-6xl">
-
-      {/* 🟦 Columna izquierda - Número de turno */}
-      <div className="flex-1 text-center lg:text-left">
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-color-800 mb-6">
-          ¡Tu turno es!
-        </h1>
-        <h2 className="text-7xl sm:text-9xl font-extrabold text-color-700 mb-6  drop-shadow-lg">
-          {turno.numero_turno}
-        </h2>
-
-      </div>
-
-      {/* 🟨 Línea divisoria */}
-      <div className="hidden lg:block w-px bg-blue-200 h-96"></div>
-
-      {/* 🟩 Columna derecha - Detalles */}
-      <div className="flex-1 text-center lg:text-left">
-        <p className="text-3xl text-gray-800 font-semibold mb-4">
-          Motivo: <span className="text-color-800 font-bold">{turno.motivo}</span>
-        </p>
-        <p className="text-3xl text-gray-800 font-semibold mb-4">
-          Condición:{" "}
-          <span className="text-color-800 font-bold">
-            {turno.condicion ?? "Ninguna"}
-          </span>
-        </p>
-
-        <p className="text-2xl text-gray-700 mb-4">
-          Paciente:{" "}
-          <span className="font-semibold text-gray-900">
-            {turno.paciente
-              ? `${turno.paciente.nombre} ${turno.paciente.apellido}`
-              : "Sin nombre registrado"}
-
-          </span>
-        </p>
-
-        {/*<div className="bg-blue-50 p-6 rounded-2xl shadow-inner mb-6 w-full">
-          <p className="text-2xl text-gray-800">
-            📅 <strong>Fecha:</strong> {turno.fecha}
-          </p>
-          <p className="text-2xl text-gray-800">
-            ⏰ <strong>Hora:</strong> {turno.hora}
-          </p>
-        </div> */}
-
-        {/* 🟣 Mensaje dinámico según el motivo */}
-        <p className="text-3xl text-color-800 font-bold mb-6">
-          {turno.motivo === "Consulta Externa"
-            ? "Por favor, dirígete a Consulta Externa"
-            : turno.motivo === "Oncología"
-              ? "Por favor, dirígete al área de Oncología "
-              : "Por favor, dirígete al área correspondiente"}
-        </p>
-
-        {/* 🟢 Botón de ayuda */}
-        <div className="text-center lg:text-left">
-          <p className="text-2xl text-gray-800 mb-4">
-            ¿No sabes cómo llegar? 
-          </p>
-          <button
-            onClick={() =>
-              window.open("https://www.youtube.com/watch?v=bur6-jFXpmY")
-            }
-            className="px-8 py-4 bg-color-700 text-white text-2xl font-bold rounded-2xl shadow-lg hover:bg-cyan-800 transition-all"
-          >
-            Ver video de ayuda ▶️
-          </button>
-        </div>
-
-
-      </div>
-    </div>
-
+          <dl className="flex flex-col gap-2 p-3 desk:w-1/2">
+            <Dato etiqueta="Paciente" valor={paciente} />
+            <Dato etiqueta="Motivo" valor={turno.motivo} />
+            <Dato etiqueta="Condición" valor={CONDICIONES[turno.condicion] ?? turno.condicion ?? "Ninguna"} />
+          </dl>
+        </section>
+      }
+    />
   );
-
-
 }

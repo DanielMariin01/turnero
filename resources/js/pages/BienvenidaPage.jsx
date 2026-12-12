@@ -1,133 +1,58 @@
-import { use } from "react";
-import Tarjeta from "../components/Tarjeta";
-import { useLocation, useNavigate } from "react-router-dom";
-import imagenes from "../../imagenes/radiografia.png";
-import oncologia from "../../imagenes/oncologia.png";
-import consulta_externa from "../../imagenes/consulta_externa.png";
-import pedir_cita from "../../imagenes/pedir_cita.png";
-import laboratorio from "../../imagenes/laboratorio2.png";
-import cirugia from "../../imagenes/cirugia.jpg";
-import { useEffect } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import OpcionKiosco from "../components/OpcionKiosco";
+import PantallaKiosco from "../components/PantallaKiosco";
+import useVolverAlInicio from "../hooks/useVolverAlInicio";
+import consultaExterna from "../../imagenes/kiosco/consulta_externa.webp";
+import oncologia from "../../imagenes/kiosco/oncologia.webp";
+import pedirCita from "../../imagenes/kiosco/pedir_cita.webp";
+import laboratorio from "../../imagenes/kiosco/laboratorio.webp";
 
+// `motivo` es el valor que se guarda en el turno: no cambiarlo al editar el título.
+const OPCIONES = [
+  { titulo: "Facturación Consulta Externa", motivo: "Consulta Externa", imagen: consultaExterna },
+  { titulo: "Quimioterapia", motivo: "Oncología", imagen: oncologia },
+  { titulo: "Pedir Cita Oncológica", motivo: "Pedir Cita", imagen: pedirCita },
+  { titulo: "Laboratorios", motivo: "Laboratorio", imagen: laboratorio },
+];
 
-
+/** "MARIA FERNANDA" → "Maria Fernanda". */
+const formatearNombre = (texto) =>
+  (texto || "")
+    .toLocaleLowerCase("es")
+    .replace(/(^|\s)(\S)/g, (_, espacio, letra) => espacio + letra.toLocaleUpperCase("es"));
 
 export default function BienvenidaPage() {
-
-  const Location = useLocation();
-  const paciente = Location.state?.paciente || null;
+  const paciente = useLocation().state?.paciente;
   const navigate = useNavigate();
 
+  useVolverAlInicio();
 
-  // -----------------------------
-  // 🔥 SISTEMA DE INACTIVIDAD (30s)
-  // -----------------------------
-  useEffect(() => {
-    let temporizador;
+  // Sin paciente (por ejemplo, al recargar o escribir la ruta) se vuelve al ingreso.
+  if (!paciente) return <Navigate to="/" replace />;
 
-    const tiempoMaximo = 20000; // 20 segundos
+  const nombre = formatearNombre([paciente.nombre, paciente.apellido].filter(Boolean).join(" "));
 
-    const resetTimer = () => {
-      clearTimeout(temporizador);
-      temporizador = setTimeout(() => {
-        navigate("/"); // ⬅ cambia la ruta si deseas otro menú
-      }, tiempoMaximo);
-    };
+  const elegir = (motivo) =>
+    navigate("/condicion", { state: { paciente: { ...paciente, motivo }, motivo } });
 
-    // Detecta actividad
-    window.addEventListener("mousemove", resetTimer);
-    window.addEventListener("keydown", resetTimer);
-    window.addEventListener("click", resetTimer);
-    window.addEventListener("scroll", resetTimer);
-
-    // Iniciar temporizador la primera vez
-    resetTimer();
-
-    // Cleanup cuando se desmonta el componente
-    return () => {
-      clearTimeout(temporizador);
-      window.removeEventListener("mousemove", resetTimer);
-      window.removeEventListener("keydown", resetTimer);
-      window.removeEventListener("click", resetTimer);
-      window.removeEventListener("scroll", resetTimer);
-    };
-  }, [navigate]);
-
-
-  const formatearNombre = (texto) => {
-    if (!texto) return "";
-    return texto.charAt(0).toUpperCase() + texto.slice(1).toLowerCase();
-  };
-
-  const manejarClick = (motivo) => {
-
-    const datosPaciente = { ...paciente, motivo };
-    navigate('/condicion', { state: { paciente: datosPaciente, motivo } });
-
-  }
   return (
-
-    <div className="min-h-screen  from-blue-50 to-blue-100 flex flex-col items-center justify-center p-4 sm:p-10">
-      <div className="bg-color-50 p-6 rounded-2xl shadow-lg text-center mt-6 mb-6">
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-color-700 mb-4 text-center animate-fade-in">
-          Bienvenido{" "}
-          <span className="text-color-900">
-            {formatearNombre(paciente.nombre)} {formatearNombre(paciente.apellido)}!
-          </span>
-        </h1>
-
-
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-color-900 mb-4">
-          Toque una opción para continuar
-        </h2>
-        <p className="text-lg text-gray-700">
-          Solo elige una de las opciones que ves a continuación
-        </p>
+    <PantallaKiosco
+      titulo={`Bienvenido(a), ${nombre}`}
+      indicacion="Toque una opción para continuar"
+      textoVolver="Volver al inicio"
+      onVolver={() => navigate("/")}
+    >
+      <div className="mx-auto grid w-full max-w-sm gap-6 sm:max-w-3xl sm:grid-cols-2 desk:max-w-none desk:grid-cols-4">
+        {OPCIONES.map((opcion, indice) => (
+          <OpcionKiosco
+            key={opcion.motivo}
+            titulo={opcion.titulo}
+            imagen={opcion.imagen}
+            orden={indice}
+            onClick={() => elegir(opcion.motivo)}
+          />
+        ))}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 justify-items-center">
-       
-       
-        <Tarjeta
-          titulo="Facturación Consulta Externa"
-          color="blue"
-          imagen={consulta_externa}
-          onClick={() => manejarClick("Consulta Externa")}
-        />
-
-        <Tarjeta
-          titulo="Quimioterapia"
-          color="blue"
-          imagen={oncologia}
-          onClick={() => manejarClick("Oncología")}
-        />
-
-        <Tarjeta
-          titulo="Pedir Cita Oncologica"
-          color="blue"
-          imagen={pedir_cita}
-          onClick={() => manejarClick("Pedir Cita")}
-        />
-
-        <Tarjeta
-          titulo="Laboratorios"
-          color="blue"
-          imagen={laboratorio}
-          onClick={() => manejarClick("Laboratorio")}
-        />
-
-          {/*<Tarjeta
-          titulo="Cirugía"
-          color="blue"
-          imagen={cirugia}
-          onClick={() => manejarClick("cirugia")}
-        />*/}
-
-
-
-      </div>
-    </div>
+    </PantallaKiosco>
   );
-
-
-
 }

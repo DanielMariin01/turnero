@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../../imagenes/logo.png";
+import "../pages/kiosco.css";
 
 
 
@@ -64,8 +65,8 @@ export default function Formulario() {
 
 
   return (
-    <div className="max-w-6xl mx-auto bg-white shadow-lg rounded-2xl p-5 sm:p-10">
-      <h2 className="text-3xl font-bold mb-8 text-center text-color-700">
+    <div className="max-w-4xl mx-auto bg-white shadow-submenu rounded-2xl p-5 sm:p-10 font-asap">
+      <h2 className="text-kiosco-titulo font-bold mb-8 text-center text-primario">
         Formulario de ingreso
       </h2>
 
@@ -75,7 +76,7 @@ export default function Formulario() {
         {/* ---------------------- COLUMNA IZQUIERDA: FORMULARIO ---------------------- */}
         <div>
           {/* Tipo de documento */}
-          <label className="block text-xl sm:text-2xl font-semibold mb-3 text-gray-800">
+          <label className="block text-kiosco-menu font-bold mb-2 text-tinta">
             Seleccione su tipo de documento
           </label>
           <select
@@ -83,7 +84,7 @@ export default function Formulario() {
             onChange={(e) =>
               setPaciente({ ...paciente, tipo_documento: e.target.value })
             }
-            className="border border-gray-400 rounded-2xl p-4 sm:p-5 w-full text-xl mb-8"
+            className="border-2 border-gray-300 focus:border-primario focus:outline-none rounded-cabecera p-4 w-full text-kiosco-cuerpo text-tinta mb-6"
           >
             <option value="">Seleccione...</option>
             <option value="CC">Cédula de ciudadanía</option>
@@ -94,13 +95,13 @@ export default function Formulario() {
           </select>
 
           {/* Número documento */}
-          <label className="block text-xl sm:text-2xl font-semibold mb-3 text-gray-800">
+          <label className="block text-kiosco-menu font-bold mb-2 text-tinta">
             Número de documento
           </label>
 
           <input
             type="text"
-            className="border border-gray-400 rounded-2xl p-4 sm:p-5 w-full text-xl mb-8"
+            className="border-2 border-gray-300 focus:border-primario focus:outline-none rounded-cabecera p-4 w-full text-kiosco-cuerpo text-tinta mb-6"
             value={paciente.numero_documento}
             onChange={(e) => {
               const valor = e.target.value;
@@ -108,7 +109,7 @@ export default function Formulario() {
                 setPaciente({ ...paciente, numero_documento: valor });
               }
             }}
-            placeholder="Ingrese su número de documento"
+            placeholder="Escriba aquí su número"
           />
 
           {/* Botón */}
@@ -116,7 +117,7 @@ export default function Formulario() {
             <button
               type="button"
               onClick={handleBuscar}
-              className="bg-color-600 text-white px-4 py-4 sm:px-10 sm:py-5 rounded-2xl hover:bg-color-700 w-full text-xl sm:text-2xl font-bold"
+              className="bg-primario text-white px-4 py-4 rounded-2xl hover:bg-primario-600 w-full text-kiosco-menu font-bold"
             >
               Ingresar
             </button>
@@ -124,7 +125,7 @@ export default function Formulario() {
             <button
               type="button"
               onClick={() => navigate("/registro")}
-              className="bg-sky-500 text-white px-4 py-4 sm:px-10 sm:py-5 rounded-2xl hover:bg-gray-600 w-full text-xl sm:text-2xl font-bold"
+              className="bg-secundario text-white px-4 py-4 rounded-2xl hover:bg-secundario-600 w-full text-kiosco-menu font-bold"
             >
               Registrarse
             </button>
@@ -133,7 +134,7 @@ export default function Formulario() {
 
           {/* Mensaje */}
           {mensaje && (
-            <p className="mt-6 text-center text-xl text-red-600 font-medium">
+            <p className="mt-6 text-center text-kiosco-cuerpo text-red-600 font-bold">
               {mensaje}
             </p>
           )}
@@ -142,7 +143,7 @@ export default function Formulario() {
           {cargando && (
             <div className="flex flex-col items-center justify-center mt-6 mb-8">
               <div className="relative">
-                <div className="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-green-500"></div>
+                <div className="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-secundario"></div>
                 <div className="absolute inset-0 flex items-center justify-center">
                   <img src={logo} alt="logo" className="w-10 h-10 object-contain" />
                 </div>
@@ -158,7 +159,7 @@ export default function Formulario() {
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((num) => (
               <button
                 key={num}
-                className="bg-gray-200 hover:bg-gray-300 text-3xl font-bold py-6 rounded-xl shadow"
+                className="bg-primario-claro text-primario active:bg-primario active:text-white text-kiosco-titulo font-bold py-6 rounded-xl shadow"
                 onClick={() =>
                   setPaciente({
                     ...paciente,
@@ -172,7 +173,7 @@ export default function Formulario() {
 
             {/* Botón borrar */}
             <button
-              className="col-span-3 bg-red-500 hover:bg-red-600 text-white text-2xl font-bold py-4 rounded-xl shadow"
+              className="col-span-3 bg-red-600 hover:bg-red-700 text-white text-kiosco-menu font-bold py-4 rounded-xl shadow"
               onClick={() =>
                 setPaciente({
                   ...paciente,
