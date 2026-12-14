@@ -1,5 +1,7 @@
 {{-- Estilos compartidos de las pantallas de turnos (consulta externa y urgencias).
      Todo se mide en vh/vw para que la pantalla horizontal quede completa, sin scroll. --}}
+<link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+<link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
 <style>
     /* Paleta: fondo #EEF0F9 · primario #5B6BB1 · secundario #00A09B · acento #587EAC */
     :root {
