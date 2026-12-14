@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Filament\Resources\ConsultaExternaResource;
 use App\Filament\Resources\MedicoResource;
 use App\Http\Controllers\Controller;
+use App\Support\AreaDeTrabajo;
 use App\Support\ConsultorioDeTrabajo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,9 @@ class SesionController extends Controller
 {
     public function __invoke(): JsonResponse
     {
+        // Primero el área: de ella dependen los permisos (User::hasRole) y, con ellos, los paneles.
+        $area = AreaDeTrabajo::estado(auth()->user());
+
         $paneles = array_values(array_filter([
             ConsultaExternaResource::canViewAny() ? ['id' => 'consulta-externa', 'nombre' => 'Consulta externa'] : null,
             MedicoResource::canViewAny() ? ['id' => 'medico', 'nombre' => 'Médico'] : null,
@@ -42,9 +46,19 @@ class SesionController extends Controller
 
         return response()->json([
             'nombre' => auth()->user()->name,
-            'paneles' => array_values(array_filter($paneles, fn ($p) => ConsultorioDeTrabajo::visible($p['id']))),
-            'consultorio' => ConsultorioDeTrabajo::estado(),
+            'area' => $area,
+            'paneles' => $area['requiere'] ? [] : array_values(array_filter($paneles, fn ($p) => ConsultorioDeTrabajo::visible($p['id']))),
+            'consultorio' => $area['requiere'] ? ConsultorioDeTrabajo::estadoVacio() : ConsultorioDeTrabajo::estado(),
         ]);
+    }
+
+    /** El usuario elige el área en la que va a trabajar (o la cambia). */
+    public function elegirArea(Request $request): JsonResponse
+    {
+        $datos = $request->validate(['area' => ['required', 'string']]);
+        abort_unless(AreaDeTrabajo::elegir(auth()->user(), $datos['area']), 403, 'Tu usuario no trabaja en esa área.');
+
+        return $this();
     }
 
     /** El médico elige el consultorio en el que va a trabajar. */

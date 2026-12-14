@@ -5,6 +5,7 @@ import { api } from './api';
 import ColaPage from './ColaPage';
 import ConsultaExternaPage from './ConsultaExternaPage';
 import CrudPage from './CrudPage';
+import ElegirArea from './ElegirArea';
 import ElegirConsultorio from './ElegirConsultorio';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
@@ -27,6 +28,7 @@ export default function PanelApp() {
     const [sesion, setSesion] = useState(null);
     const [error, setError] = useState(false);
     const [cambiando, setCambiando] = useState(false);
+    const [cambiandoArea, setCambiandoArea] = useState(false);
 
     useEffect(() => {
         api('/panel/api/yo').then((r) => (r.ok ? setSesion(r.datos) : setError(true)));
@@ -34,6 +36,21 @@ export default function PanelApp() {
 
     if (error) return <p className="p-8 font-asap text-red-600">No se pudo cargar el panel. Recarga la página.</p>;
     if (!sesion) return <Cargador pantalla />;
+
+    // Quien trabaja en varias áreas (admisiones que se turnan) elige una antes de ver cualquier pantalla.
+    const { area } = sesion;
+    if (area.requiere || cambiandoArea) {
+        const elegida = (nueva) => {
+            window.history.replaceState(null, '', '/panel');
+            setSesion(nueva);
+            setCambiandoArea(false);
+        };
+        return (
+            <AvisosProveedor>
+                <ElegirArea sesion={sesion} onElegida={elegida} onVolver={area.actual ? () => setCambiandoArea(false) : null} />
+            </AvisosProveedor>
+        );
+    }
 
     // El médico elige consultorio antes de ver su cola (o cuando pide cambiarlo).
     const { consultorio } = sesion;
@@ -58,7 +75,7 @@ export default function PanelApp() {
         <AvisosProveedor>
             <BrowserRouter>
                 <Routes>
-                    <Route path="/panel" element={<PanelLayout sesion={sesion} onCambiarConsultorio={() => setCambiando(true)} />}>
+                    <Route path="/panel" element={<PanelLayout sesion={sesion} onCambiarConsultorio={() => setCambiando(true)} onCambiarArea={() => setCambiandoArea(true)} />}>
                         <Route index element={<Navigate to={`/panel/${sesion.paneles[0].id}`} replace />} />
                         {sesion.paneles.map((p) => {
                             const Pagina = PAGINAS[p.id];

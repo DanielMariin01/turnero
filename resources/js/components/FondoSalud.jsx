@@ -18,7 +18,7 @@ const OCULTAR = "linear-gradient(to right, #000 0%, #000 20%, transparent 22%, t
 const ZONA_SIN_LOGO = { WebkitMaskImage: OCULTAR, maskImage: OCULTAR };
 
 /** Fondo del login (celeste con manchas e íconos de salud), fijo detrás de las pantallas del kiosco. */
-export default function FondoSalud() {
+export default function FondoSalud({ sinCabecera = false }) {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#E1EEFF]" style={COLORES}>
       {MANCHAS.map((estilo, i) => (
@@ -29,7 +29,7 @@ export default function FondoSalud() {
         <IconosSalud />
       </div>
       <img src={marcaAgua} alt="" className="absolute left-1/2 top-1/2 h-[115vh] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.2]" />
-      <CabeceraKiosco />
+      {!sinCabecera && <CabeceraKiosco />}
     </div>
   );
 }

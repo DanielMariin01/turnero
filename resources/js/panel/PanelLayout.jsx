@@ -26,8 +26,9 @@ const MENU = [
 
 const inicial = (nombre) => (nombre || '?').trim().charAt(0).toUpperCase();
 
-export default function PanelLayout({ sesion, onCambiarConsultorio }) {
+export default function PanelLayout({ sesion, onCambiarConsultorio, onCambiarArea }) {
     const consultorio = sesion.consultorio.actual;
+    const area = sesion.area.opciones.length > 1 ? sesion.area.actual : null;
     const [abierto, setAbierto] = useState(false);
     const [usuarioAbierto, setUsuarioAbierto] = useState(false);
     const zonaUsuario = useRef(null);
@@ -121,12 +122,25 @@ export default function PanelLayout({ sesion, onCambiarConsultorio }) {
                             <img src="/imagenes/logoCCE.png" alt="Clínica Central del Eje" className="h-10 w-auto min-w-0 object-contain sm:h-14" />
                         </div>
 
+                        {area && (
+                            <button
+                                type="button"
+                                onClick={onCambiarArea}
+                                title="Cambiar de área"
+                                className="ml-auto flex min-w-0 items-center gap-2 rounded-full bg-primario-claro px-3 py-1.5 text-submenu font-semibold text-primario transition-colors hover:bg-secundario-claro"
+                            >
+                                <Icono nombre="work" tamano={18} />
+                                <span className="truncate">{area.titulo}</span>
+                                <Icono nombre="swap_horiz" tamano={18} />
+                            </button>
+                        )}
+
                         {consultorio && (
                             <button
                                 type="button"
                                 onClick={onCambiarConsultorio}
                                 title="Cambiar de consultorio"
-                                className="ml-auto flex min-w-0 items-center gap-2 rounded-full bg-secundario-claro px-3 py-1.5 text-submenu font-semibold text-secundario transition-colors hover:bg-primario-claro"
+                                className={`${area ? "" : "ml-auto "}flex min-w-0 items-center gap-2 rounded-full bg-secundario-claro px-3 py-1.5 text-submenu font-semibold text-secundario transition-colors hover:bg-primario-claro`}
                             >
                                 <Icono nombre="meeting_room" tamano={18} />
                                 <span className="truncate">{consultorio.nombre}</span>

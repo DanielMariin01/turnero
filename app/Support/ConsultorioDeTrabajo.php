@@ -88,6 +88,12 @@ final class ConsultorioDeTrabajo
         return ! self::aplica($panel) || ! $actual || $actual->area === self::PANELES[$panel]['area'];
     }
 
+    /** Estado sin selección de consultorio (mientras el usuario todavía no elige su área). */
+    public static function estadoVacio(): array
+    {
+        return ['requiere' => false, 'actual' => null, 'inicio' => null, 'grupos' => []];
+    }
+
     /** Lo que el panel necesita para pintar la selección de consultorio. */
     public static function estado(): array
     {
