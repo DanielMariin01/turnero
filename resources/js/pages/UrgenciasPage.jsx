@@ -59,7 +59,9 @@ export default function UrgenciasPage() {
     const contenedorRef = useRef(null);
     const tarjetaRef = useRef(null);
     const [escala, setEscala] = useState(1);
-    const [scanBuffer, setScanBuffer] = useState('');
+    // El buffer del escáner es una referencia: una cédula trae cientos de caracteres y no debe redibujar la pantalla por cada uno.
+    const scanBufferRef = useRef('');
+    const procesarCedulaRef = useRef(null);
     const [mensajeEscaneo, setMensajeEscaneo] = useState('');
     const scanTimeoutRef = useRef(null);
     const [generando, setGenerando] = useState(false);
@@ -179,10 +181,10 @@ export default function UrgenciasPage() {
             }
 
             if (e.key === 'Enter') {
-                if (scanBuffer.length > 5) {
+                if (scanBufferRef.current.length > 5) {
                     e.preventDefault();
-                    procesarCedulaColombia(scanBuffer);
-                    setScanBuffer('');
+                    procesarCedulaRef.current(scanBufferRef.current);
+                    scanBufferRef.current = '';
                 }
                 return;
             }
@@ -204,11 +206,11 @@ export default function UrgenciasPage() {
                     e.preventDefault();
                 }
 
-                setScanBuffer(prev => prev + char);
+                scanBufferRef.current += char;
 
                 clearTimeout(scanTimeoutRef.current);
                 scanTimeoutRef.current = setTimeout(() => {
-                    setScanBuffer('');
+                    scanBufferRef.current = '';
                 }, 200);
             }
         };
@@ -218,7 +220,7 @@ export default function UrgenciasPage() {
             window.removeEventListener('keydown', handleScan);
             clearTimeout(scanTimeoutRef.current);
         };
-    }, [scanBuffer]);
+    }, []);
 
     // ============================================
     // MOSTRAR MENSAJE TEMPORAL
@@ -322,44 +324,33 @@ export default function UrgenciasPage() {
                 mostrarMensaje('⚠️ Datos incompletos en la cédula.', 'warning');
                 return;
             }
-            try {
-                const response = await fetch(`/api/pacientes/${numeroDocumento}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    setPaciente({
+            // Los datos de la cédula se muestran al instante; no se espera a la consulta del paciente.
+            setPaciente({
+                nombre: nombres,
+                apellido: apellidos,
+                tipo_documento: '',
+                numero_documento: numeroDocumento,
+                fecha_nacimiento: fechaNacimiento,
+                sexo: sexo,
+            });
+            setConfirmarNumeroDocumento(numeroDocumento);
+            mostrarMensaje('✅ Cédula escaneada. Seleccione el tipo de documento.', 'success');
+
+            // En segundo plano: si el paciente ya existe, se completa el tipo de documento y sus datos.
+            fetch(`/api/pacientes/${numeroDocumento}`)
+                .then((response) => (response.ok ? response.json() : null))
+                .then((data) => {
+                    if (!data) return;
+                    // Solo si el formulario sigue siendo de esta cédula (no la limpiaron ni escanearon otra).
+                    setPaciente((prev) => prev.numero_documento !== numeroDocumento ? prev : {
+                        ...prev,
                         nombre: data.nombre,
                         apellido: data.apellido,
                         tipo_documento: data.tipo_documento,
-                        numero_documento: data.numero_documento,
-                        fecha_nacimiento: fechaNacimiento,
-                        sexo: sexo,
                     });
-                    setConfirmarNumeroDocumento(numeroDocumento);
                     mostrarMensaje('✅ Paciente encontrado, datos cargados', 'success');
-                } else {
-                    setPaciente({
-                        nombre: nombres,
-                        apellido: apellidos,
-                        tipo_documento: '',
-                        numero_documento: numeroDocumento,
-                        fecha_nacimiento: fechaNacimiento,
-                        sexo: sexo,
-                    });
-                    setConfirmarNumeroDocumento(numeroDocumento);   // ⬅️ agregar aquí
-                    mostrarMensaje('✅ Cédula escaneada. Seleccione el tipo de documento.', 'success');
-                }
-            } catch (err) {
-                setPaciente({
-                    nombre: nombres,
-                    apellido: apellidos,
-                    tipo_documento: '',
-                    numero_documento: numeroDocumento,
-                    fecha_nacimiento: fechaNacimiento,
-                    sexo: sexo,
-                });
-                setConfirmarNumeroDocumento(numeroDocumento);   // ⬅️ agregar aquí también
-                mostrarMensaje('✅ Cédula escaneada correctamente', 'success');
-            }
+                })
+                .catch(() => { /* sin conexión: queda con los datos de la cédula */ });
 
             playSuccessSound();
         } catch (error) {
@@ -367,6 +358,9 @@ export default function UrgenciasPage() {
             mostrarMensaje('❌ Error al procesar la cédula. Intente nuevamente.', 'error');
         }
     };
+
+    // La función se guarda en una referencia para que el detector de teclado siempre use la última versión.
+    procesarCedulaRef.current = procesarCedulaColombia;
 
     // ============================================
     // BUSCAR PACIENTE SI EXISTE EN LA BASE DE DATOS CLINICA
@@ -390,10 +384,7 @@ export default function UrgenciasPage() {
                     sexo: data.sexo || prev.sexo,
                 }));
 
-                if (data.contrato) {
-                    setContratoSeleccionado(data.contrato);
-                    setBusquedaContrato(data.contrato.nombre);
-                }
+                // La EPS no se autocompleta: el paciente puede venir con otra distinta a la que tenía registrada.
 
                 mostrarMensaje('✅ Paciente encontrado en la clínica, datos cargados', 'success');
             }
