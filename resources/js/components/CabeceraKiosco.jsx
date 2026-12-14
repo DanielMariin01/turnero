@@ -19,7 +19,7 @@ export default function CabeceraKiosco() {
   }, []);
 
   return (
-    <header className={`absolute inset-x-0 top-0 flex h-[8vh] min-h-[3.5rem] items-center gap-8 bg-white font-asap shadow-cabecera pl-4`}>
+    <header className={`cabecera-kiosco absolute inset-x-0 top-0 flex h-[8vh] min-h-[3.5rem] items-center gap-8 bg-white font-asap shadow-cabecera pl-4`}>
       <img src={logo} alt="" className="h-10 w-auto" />
       <span className="text-kiosco-titulo font-black text-[#1f2937]">{hora}</span>
     </header>

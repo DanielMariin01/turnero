@@ -1,9 +1,44 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { connectQZ, isQZConnected } from "../qzConfig";
+import "./kiosco.css";
 
 
+
+// Ícono de estado: círculo de color con el símbolo en blanco (verde = correcto, rojo = error, ámbar = aviso).
+function IconoEstado({ tipo = "ok", className = "h-7 w-7" }) {
+    const color = tipo === "ok" ? "#16A34A" : tipo === "error" ? "#DC2626" : "#D97706";
+    const simbolo = tipo === "ok"
+        ? "M7 12.5l3.2 3.2L17 9"
+        : tipo === "error"
+            ? "M8.5 8.5l7 7M15.5 8.5l-7 7"
+            : "M12 7v6M12 16.5v.5";
+    return (
+        <svg className={`flex-shrink-0 ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" fill={color} />
+            <path d={simbolo} stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
+// Check de línea (sin fondo): marca de campo diligenciado o de números que coinciden.
+function CheckCampo({ derecha = "right-3", enLinea = false, tipo = "ok" }) {
+    const color = tipo === "ok" ? "text-green-600" : "text-red-600";
+    const posicion = enLinea ? "h-6 w-6" : `pointer-events-none absolute ${derecha} top-1/2 h-7 w-7 -translate-y-1/2`;
+    return (
+        <svg className={`${posicion} ${color}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2.5"
+                d={tipo === "ok"
+                    ? "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                    : "M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"}
+            />
+        </svg>
+    );
+}
 
 export default function UrgenciasPage() {
     const navigate = useNavigate();
@@ -19,6 +54,11 @@ export default function UrgenciasPage() {
     });
 
     const inputActivo = useRef(null);
+    const [campoActivo, setCampoActivo] = useState("");
+    const [abiertoSexo, setAbiertoSexo] = useState(false);
+    const contenedorRef = useRef(null);
+    const tarjetaRef = useRef(null);
+    const [escala, setEscala] = useState(1);
     const [scanBuffer, setScanBuffer] = useState('');
     const [mensajeEscaneo, setMensajeEscaneo] = useState('');
     const scanTimeoutRef = useRef(null);
@@ -70,6 +110,29 @@ export default function UrgenciasPage() {
             .then(res => res.json())
             .then(data => setContratos(data))
             .catch(err => console.error('Error cargando contratos:', err));
+    }, []);
+
+    // Esta pantalla no lleva la cabecera de logo y hora.
+    useEffect(() => {
+        document.body.classList.add('sin-cabecera-kiosco');
+        return () => document.body.classList.remove('sin-cabecera-kiosco');
+    }, []);
+
+    // El formulario nunca lleva scroll: si el alto de la pantalla no alcanza, se reduce para que quepa.
+    useLayoutEffect(() => {
+        const ajustar = () => {
+            const contenedor = contenedorRef.current;
+            const tarjeta = tarjetaRef.current;
+            if (!contenedor || !tarjeta) return;
+            const libre = contenedor.clientHeight - 8;
+            const natural = tarjeta.offsetHeight;
+            setEscala(natural > libre ? Math.max(0.5, libre / natural) : 1);
+        };
+        ajustar();
+        const observador = new ResizeObserver(ajustar);
+        observador.observe(contenedorRef.current);
+        observador.observe(tarjetaRef.current);
+        return () => observador.disconnect();
     }, []);
 
     useEffect(() => {
@@ -595,12 +658,25 @@ export default function UrgenciasPage() {
         setMensajeEscaneo('');
         setConfirmarNumeroDocumento('');
         inputActivo.current = null;
+        setCampoActivo("");
         setBusquedaContrato('');
         setContratoSeleccionado(null);
+        setFechaDia('');
+        setFechaMes('');
+        setFechaAnio('');
+        setTextoDia('');
+        setTextoAnio('');
+        setAbiertoDia(false);
+        setAbiertoAnio(false);
+        setAbiertoSexo(false);
     };
-    const SelectBuscador = ({ opciones, valor, placeholder, onSeleccionar, onFocusCampo, texto, setTexto, abierto, setAbierto }) => {
+    // Día y año: se escribe y la lista flota debajo, igual que el buscador de EPS.
+    const SelectBuscador = ({ opciones, valor, placeholder, onSeleccionar, onFocusCampo, texto, setTexto, abierto, setAbierto, nombreCampo, alinear = "left" }) => {
         const etiquetaSeleccionada = opciones.find((o) => o.value === valor)?.label || "";
-        const filtradas = opciones.filter((o) => o.label.includes(texto) || o.value.includes(texto));
+        const filtradas = opciones
+            .filter((o) => o.label.includes(texto) || o.value.includes(texto))
+            .sort((a, b) => (b.label.startsWith(texto) ? 1 : 0) - (a.label.startsWith(texto) ? 1 : 0));
+        const mostradas = filtradas.slice(0, 5);
 
         return (
             <div className="relative">
@@ -608,7 +684,7 @@ export default function UrgenciasPage() {
                     type="text"
                     inputMode="numeric"
                     placeholder={placeholder}
-                    className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                    className={campoClase(nombreCampo)}
                     value={abierto ? texto : etiquetaSeleccionada}
                     onFocus={(e) => {
                         setTexto("");
@@ -618,18 +694,28 @@ export default function UrgenciasPage() {
                     onBlur={() => setAbierto(false)}
                     onChange={(e) => setTexto(e.target.value.replace(/\D/g, ""))}
                 />
-                {abierto && texto.length > 0 && (   // ⬅️ único cambio
-                    <div className="absolute z-20 w-full min-w-[8rem] bg-white border-2 border-gray-200 rounded-lg mt-1 max-h-64 overflow-y-auto shadow-lg" onPointerDown={(e) => e.preventDefault()}>
-                        {filtradas.length === 0 ? (
-                            <div className="px-3 py-4 text-xl text-gray-500">Sin resultados</div>
-                        ) : (
-                            filtradas.map((o) => (
-                                <div key={o.value} className="px-3 py-4 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 text-xl text-gray-900 font-medium"
-                                    onClick={() => { onSeleccionar(o.value); setTexto(""); setAbierto(false); }}>
-                                    {o.label}
-                                </div>
-                            ))
-                        )}
+                {abierto && texto.length > 0 && (
+                    <div
+                        className={`absolute top-full z-20 mt-1 w-72 overflow-hidden rounded-cabecera border-2 border-primario bg-white shadow-submenu ${alinear === "right" ? "right-0" : "left-0"}`}
+                        onPointerDown={(e) => e.preventDefault()}
+                    >
+                        <p className="bg-primario-claro px-4 py-2 text-kiosco-nota font-bold text-primario">
+                            {filtradas.length === 0
+                                ? "No hay resultados."
+                                : filtradas.length > mostradas.length
+                                    ? `${mostradas.length} de ${filtradas.length}. Escriba más números.`
+                                    : `${filtradas.length} ${filtradas.length === 1 ? "resultado" : "resultados"}. Toque uno.`}
+                        </p>
+                        {mostradas.map((o) => (
+                            <button
+                                key={o.value}
+                                type="button"
+                                className="flex min-h-[3.25rem] w-full items-center border-t border-primario-claro px-4 py-2 text-left text-kiosco-cuerpo text-tinta active:bg-primario active:text-white"
+                                onClick={() => { onSeleccionar(o.value); setTexto(""); setAbierto(false); }}
+                            >
+                                <span>{resaltar(o.label, [texto])}</span>
+                            </button>
+                        ))}
                     </div>
                 )}
             </div>
@@ -637,85 +723,75 @@ export default function UrgenciasPage() {
     };
 
     // ============================================
-    // TECLADO EN PANTALLA
+    // TECLADO EN PANTALLA: igual que el del registro (teclas grandes,
+    // orden de celular y colores de la paleta). En día y año solo
+    // se pueden escribir números.
     // ============================================
-    const TecladoMovil = ({ onClickTecla, onBorrar }) => {
-        const fila1 = "QWERTYUIOP".split("");
-        const fila2 = "ASDFGHJKL".split("");
-        const fila3 = "ZXCVBNM".split("");
+    const TecladoMovil = ({ onClickTecla, onBorrar, soloNumeros, hayCampo }) => {
         const numeros = "1234567890".split("");
+        const fila1 = "QWERTYUIOP".split("");
+        const fila2 = "ASDFGHJKLÑ".split("");
+        const fila3 = "ZXCVBNM".split("");
+
+        const tecla =
+            "h-[clamp(2.5rem,5.4vh,4.25rem)] min-w-0 flex-1 rounded-xl text-[clamp(1.25rem,3.4vh,2rem)] font-bold shadow-[0_3px_0_rgba(0,0,0,0.35)] transition-all active:translate-y-0.5 active:scale-95 active:shadow-none";
+        const teclaLetra = `${tecla} border-2 border-white bg-white text-tinta active:bg-primario active:text-white disabled:cursor-not-allowed disabled:border-primario-700 disabled:bg-primario-700 disabled:text-white/40 disabled:shadow-none`;
+        const teclaNumero = `${tecla} border-2 border-acento-claro bg-acento-claro text-primario-800 active:bg-primario active:text-white`;
 
         return (
             <div
-                className="w-full bg-slate-900 p-3 rounded-t-2xl shadow-2xl"
+                className="w-full bg-primario-800 px-3 pb-2 pt-1 shadow-submenu"
                 onPointerDown={(e) => e.preventDefault()}
             >
-                <div className="flex gap-1.5 mb-2">
-                    {numeros.map((num) => (
-                        <button
-                            key={num}
-                            onClick={() => onClickTecla(num)}
-                            className="bg-[#587EAC] text-white p-2 rounded-lg text-lg font-bold hover:bg-gray-600 flex-1 h-12 transition-all active:scale-95"
-                        >
-                            {num}
-                        </button>
-                    ))}
-                </div>
+                <div className="mx-auto flex max-w-6xl flex-col gap-1">
+                    <p className="text-center text-kiosco-nota font-bold text-white">
+                        {!hayCampo
+                            ? "Toque un campo para empezar a escribir"
+                            : soloNumeros
+                                ? "Escriba solo números"
+                                : "Escriba con el teclado"}
+                    </p>
 
-                <div className="flex gap-1.5 mb-2">
-                    {fila1.map((letra) => (
-                        <button
-                            key={letra}
-                            onClick={() => onClickTecla(letra)}
-                            className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 flex-1 h-12 transition-all active:scale-95"
-                        >
-                            {letra}
-                        </button>
-                    ))}
-                </div>
+                    <div className="flex gap-2">
+                        {numeros.map((n) => (
+                            <button key={n} type="button" onClick={() => onClickTecla(n)} className={teclaNumero}>
+                                {n}
+                            </button>
+                        ))}
+                    </div>
 
-                <div className="flex gap-1.5 mb-2">
-                    {fila2.map((letra) => (
-                        <button
-                            key={letra}
-                            onClick={() => onClickTecla(letra)}
-                            className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 flex-1 h-12 transition-all active:scale-95"
-                        >
-                            {letra}
-                        </button>
+                    {[fila1, fila2].map((fila, idx) => (
+                        <div key={idx} className="flex gap-2">
+                            {fila.map((letra) => (
+                                <button key={letra} type="button" disabled={soloNumeros} onClick={() => onClickTecla(letra)} className={teclaLetra}>
+                                    {letra}
+                                </button>
+                            ))}
+                        </div>
                     ))}
-                </div>
 
-                <div className="flex gap-1.5 mb-2">
-                    <button
-                        onClick={onBorrar}
-                        className="bg-[#686868] text-white p-2 rounded-lg font-bold hover:bg-red-700 flex-1 h-12 text-sm transition-all active:scale-95"
-                    >
-                        ← DEL
-                    </button>
-
-                    {fila3.map((letra) => (
+                    <div className="flex gap-2">
+                        <span className="min-w-0 flex-[1.5]" aria-hidden="true" />
+                        {fila3.map((letra) => (
+                            <button key={letra} type="button" disabled={soloNumeros} onClick={() => onClickTecla(letra)} className={teclaLetra}>
+                                {letra}
+                            </button>
+                        ))}
                         <button
-                            key={letra}
-                            onClick={() => onClickTecla(letra)}
-                            className="bg-white text-gray-800 p-2 rounded-lg text-lg font-bold hover:bg-gray-100 flex-1 h-12 transition-all active:scale-95"
+                            type="button"
+                            onClick={onBorrar}
+                            aria-label="Borrar"
+                            className={`${tecla} flex-[1.5] border-2 border-red-600 bg-red-600 text-white active:bg-red-700`}
                         >
-                            {letra}
+                            ⌫
                         </button>
-                    ))}
+                    </div>
 
                     <button
-                        onClick={onBorrar}
-                        className="bg-[#686868] text-white p-2 rounded-lg font-bold hover:bg-red-700 flex-1 h-12 text-sm transition-all active:scale-95"
-                    >
-                        DEL →
-                    </button>
-                </div>
-
-                <div className="flex gap-1.5">
-                    <button
+                        type="button"
+                        disabled={soloNumeros}
                         onClick={() => onClickTecla(" ")}
-                        className="bg-[#00A09B] text-white p-2 rounded-lg font-bold hover:bg-[#028580] flex-1 h-12 text-base transition-all active:scale-95"
+                        className={`${tecla} mx-auto w-3/5 flex-none border-2 border-secundario bg-secundario-600 text-white active:bg-secundario disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none`}
                     >
                         ESPACIO
                     </button>
@@ -743,9 +819,6 @@ export default function UrgenciasPage() {
         }
         if (campo.name === 'confirmar_numero_documento') {
             const regla = REGLAS_DOCUMENTO[paciente.tipo_documento];
-            if (regla?.soloNumeros && !/^\d$/.test(tecla)) {
-                return;
-            }
             const maxLen = regla?.maxLength || 20;
             if (confirmarNumeroDocumento.length >= maxLen) {
                 return;
@@ -754,7 +827,7 @@ export default function UrgenciasPage() {
             return;
         }
 
-        handleChange(campo.name, paciente[campo.name] + tecla);
+        setPaciente((prev) => ({ ...prev, [campo.name]: prev[campo.name] + tecla }));
     };
 
     const borrarTecla = () => {
@@ -763,6 +836,7 @@ export default function UrgenciasPage() {
 
         if (campo.name === 'busqueda_contrato') {
             setBusquedaContrato(prev => prev.slice(0, -1));
+            setContratoSeleccionado(null);
             return;
         }
         if (campo.name === 'dia_nacimiento') {
@@ -778,7 +852,7 @@ export default function UrgenciasPage() {
             return;
         }
 
-        handleChange(campo.name, paciente[campo.name].slice(0, -1));
+        setPaciente((prev) => ({ ...prev, [campo.name]: prev[campo.name].slice(0, -1) }));
     };
 
     const calcularEdad = (fechaNacimiento) => {
@@ -808,6 +882,8 @@ export default function UrgenciasPage() {
         if (tipoDocumento === 'MS' && edad >= 18) return true;
         return false;
     };
+
+    const SEXOS = { M: 'Masculino', F: 'Femenino' };
 
     const NOMBRES_TIPO_DOCUMENTO = {
         CC: 'Cédula de ciudadanía',
@@ -855,44 +931,187 @@ export default function UrgenciasPage() {
         }
     );
     // ============================================
+    // AYUDAS VISUALES DEL RENDER
+    // ============================================
+    // Todos los campos con borde de color; el que se está escribiendo se resalta.
+    // Confirmación del documento en vivo: coincide / no coincide / todavía escribiendo.
+    const estadoConfirmacion = !confirmarNumeroDocumento
+        ? ""
+        : confirmarNumeroDocumento === paciente.numero_documento
+            ? "ok"
+            : paciente.numero_documento.startsWith(confirmarNumeroDocumento) ? "escribiendo" : "mal";
+
+    // Tipo de documento contra la edad (misma regla que valida al generar el turno, pero avisando antes).
+    const avisoTipoEdad = (() => {
+        const tipo = paciente.tipo_documento;
+        if (!tipo || !paciente.fecha_nacimiento) return "";
+        const edad = calcularEdad(paciente.fecha_nacimiento);
+        if (["CN", "RC", "TI", "CC"].includes(tipo)) {
+            const permitidos = tiposDocumentoPermitidosPorEdad(edad);
+            if (permitidos && !permitidos.includes(tipo)) {
+                return `Con ${edad} años el documento debería ser: ${permitidos.map((p) => NOMBRES_TIPO_DOCUMENTO[p]).join(" o ")}.`;
+            }
+        } else if (["AS", "MS"].includes(tipo) && tipoDocumentoEsIncompatibleConEdad(tipo, edad)) {
+            return `Con ${edad} años no corresponde "${NOMBRES_TIPO_DOCUMENTO[tipo]}".`;
+        }
+        return "";
+    })();
+
+    const erroresCampo = {
+        confirmar_numero_documento: estadoConfirmacion === "mal",
+        tipo_documento: Boolean(avisoTipoEdad),
+    };
+
+    // Resumen para guiar: qué falta, qué está mal o si ya se puede generar el turno.
+    const faltantes = [
+        !paciente.tipo_documento && "tipo de documento",
+        !paciente.numero_documento && "número de documento",
+        !confirmarNumeroDocumento && "confirmación del número",
+        !paciente.nombre.trim() && "nombre",
+        !paciente.apellido.trim() && "apellido",
+        !paciente.fecha_nacimiento && "fecha de nacimiento",
+        !paciente.sexo && "sexo",
+        !contratoSeleccionado && "EPS o seguro",
+    ].filter(Boolean);
+    const problemas = [
+        estadoConfirmacion === "mal" ? "Los números de documento no coinciden." : "",
+        avisoTipoEdad,
+    ].filter(Boolean);
+
+    // Un campo lleno se ve distinto (borde verde y valor en negrita) para ubicar rápido lo que ya se escribió y corregirlo.
+    const valoresCampo = {
+        tipo_documento: paciente.tipo_documento,
+        numero_documento: paciente.numero_documento,
+        confirmar_numero_documento: confirmarNumeroDocumento,
+        nombre: paciente.nombre,
+        apellido: paciente.apellido,
+        sexo: paciente.sexo,
+        dia_nacimiento: fechaDia,
+        mes_nacimiento: fechaMes,
+        anio_nacimiento: fechaAnio,
+        busqueda_contrato: contratoSeleccionado ? "seleccionado" : "",
+    };
+    const campoClase = (nombre) => {
+        const lleno = Boolean(valoresCampo[nombre]);
+        const error = Boolean(erroresCampo[nombre]);
+        const borde = campoActivo === nombre
+            ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
+            : error ? "border-red-600" : "border-primario/50";
+        const texto = lleno ? "font-bold text-primario-800" : "text-tinta";
+        return `w-full rounded-cabecera border-2 px-3 py-[clamp(0.5rem,1.1vh,0.9rem)] text-kiosco-cuerpo ${texto} bg-white focus:outline-none transition-all ${borde}`;
+    };
+
+    const CAMPOS_CON_TECLADO = ["numero_documento", "confirmar_numero_documento", "nombre", "apellido", "busqueda_contrato", "dia_nacimiento", "anio_nacimiento"];
+    // Solo la fecha (día y año) se escribe con números; el documento admite letras (pasaporte, etc.).
+    const tecladoSoloNumeros = ["dia_nacimiento", "anio_nacimiento"].includes(campoActivo);
+
+    // Búsqueda de EPS: sin tildes ni mayúsculas, cada palabra escrita debe aparecer en el nombre.
+    const normalizar = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const listaContratos = Array.isArray(contratos) ? contratos : [];
+    const palabrasEps = normalizar(busquedaContrato).split(/\s+/).filter(Boolean);
+    const coincidenciasEps = listaContratos
+        .filter((c) => {
+            const n = normalizar(c.nombre);
+            return palabrasEps.every((p) => n.includes(p));
+        })
+        .sort((a, b) => {
+            const na = normalizar(a.nombre);
+            const nb = normalizar(b.nombre);
+            const pa = palabrasEps[0] && na.startsWith(palabrasEps[0]) ? 0 : 1;
+            const pb = palabrasEps[0] && nb.startsWith(palabrasEps[0]) ? 0 : 1;
+            return pa - pb || na.localeCompare(nb);
+        });
+    const mostradasEps = coincidenciasEps.slice(0, 5);
+    // "Más comunes": los contratos más elegidos en los turnos de urgencias (consulta a la base, sep–dic 2026),
+    // de mayor a menor. Se buscan por NIT en la lista actual; si alguno ya no existe, simplemente no se muestra.
+    const FRECUENTES = [
+        { nit: "STOTALEVENTO", etiqueta: "Salud Total" },
+        { nit: "EPS010-2025", etiqueta: "Sura EPS" },
+        { nit: "EPS-002", etiqueta: "Sanitas" },
+        { nit: "37209", etiqueta: "Póliza Sura", contiene: "POLIZA" },
+        { nit: "IPS-FOMAG", etiqueta: "FOMAG (Magisterio)" },
+        { nit: "IPS-007", etiqueta: "Colsanitas" },
+        { nit: "IPS002PGP", etiqueta: "SOS", contiene: "SERVICIO OCCIDENTAL" },
+        { nit: "PARTICULARES", etiqueta: "Particular" },
+    ];
+    const opcionesFrecuentes = FRECUENTES
+        .map((f) => {
+            const delNit = listaContratos.filter((c) => String(c.nit).trim() === f.nit);
+            const contrato = delNit.find((c) => f.contiene && normalizar(c.nombre).includes(normalizar(f.contiene))) || delNit[0];
+            return contrato ? { ...f, contrato } : null;
+        })
+        .filter(Boolean);
+
+    const elegirContrato = (c) => {
+        setContratoSeleccionado(c);
+        setBusquedaContrato(c.nombre);
+    };
+
+    // Marca en el nombre las letras que el usuario ya escribió.
+    const resaltar = (nombre, palabras = palabrasEps) => {
+        const n = normalizar(nombre);
+        if (n.length !== nombre.length || palabras.length === 0) return nombre;
+        const marcas = new Array(nombre.length).fill(false);
+        palabras.forEach((p) => {
+            let i = n.indexOf(p);
+            while (i !== -1) {
+                for (let k = i; k < i + p.length; k++) marcas[k] = true;
+                i = n.indexOf(p, i + p.length);
+            }
+        });
+        const partes = [];
+        let ini = 0;
+        for (let k = 1; k <= nombre.length; k++) {
+            if (k === nombre.length || marcas[k] !== marcas[ini]) {
+                partes.push({ texto: nombre.slice(ini, k), marcado: marcas[ini] });
+                ini = k;
+            }
+        }
+        return partes.map((p, i) =>
+            p.marcado
+                ? <mark key={i} className="rounded bg-primario-claro px-0.5 font-bold text-primario">{p.texto}</mark>
+                : <span key={i}>{p.texto}</span>
+        );
+    };
+
+    // ============================================
     // RENDER
     // ============================================
     return (
-        <div className="flex flex-col h-screen w-[1000px] mx-auto bg-gradient-to-br from-blue-50 bg-[#5B6BB1]">
-            <div className="flex-1 flex items-center justify-center p-4 overflow-auto">
-                <div className="w-full max-w-5xl bg-white shadow-2xl rounded-2xl p-6">
-                    <h2 className="text-3xl font-bold mb-4 text-center text-gray-700">
+        <div className="mx-auto flex h-screen w-[1200px] max-w-full flex-col overflow-hidden font-asap">
+            <div ref={contenedorRef} className="flex min-h-0 flex-1 p-2">
+                <div
+                    ref={tarjetaRef}
+                    className="m-auto w-full max-w-5xl rounded-2xl bg-white p-3 shadow-submenu"
+                    style={{ transform: `scale(${escala})`, transformOrigin: "top center" }}
+                >
+                    <h1 className="relative mb-2 flex items-center justify-center gap-3 text-kiosco-titulo font-bold text-primario">
                         Escanee su cédula
-                        <span className="block text-2xl font-semibold text-gray-500 mt-1">
-                            o complete sus datos manualmente
+                        <svg className="h-9 w-9 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                        </svg>
+                        <span className="absolute right-0 text-kiosco-nota font-bold text-tinta">
+                            <span className="text-red-600">*</span> Campo obligatorio
                         </span>
-                    </h2>
+                    </h1>
 
                     {mensajeEscaneo && (
-                        <div className={`mb-4 p-3 rounded-lg border-l-4 transition-all ${mensajeEscaneo.tipo === 'success'
-                            ? 'bg-green-50 border-green-500 text-green-800'
-                            : mensajeEscaneo.tipo === 'warning'
-                                ? 'bg-yellow-50 border-yellow-500 text-yellow-800'
-                                : 'bg-red-50 border-red-500 text-red-800'
-                            }`}>
-                            <p className="font-semibold flex items-center gap-2">
-                                {mensajeEscaneo.tipo === 'success' && '✅'}
-                                {mensajeEscaneo.tipo === 'warning' && '⚠️'}
-                                {mensajeEscaneo.tipo === 'error' && '❌'}
-                                {mensajeEscaneo.texto}
-                            </p>
-                        </div>
+                        <p className="mb-2 flex items-center gap-2 text-kiosco-cuerpo font-bold text-tinta">
+                            <IconoEstado tipo={mensajeEscaneo.tipo === 'success' ? 'ok' : mensajeEscaneo.tipo === 'warning' ? 'aviso' : 'error'} />
+                            {String(mensajeEscaneo.texto).replace(/^[^\p{L}\p{N}]+/u, '')}
+                        </p>
                     )}
-                    <div className="grid grid-cols-2 gap-4 mb-5">
+                    <div className="mb-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                SELECCIONE SU TIPO DE DOCUMENTO
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                SELECCIONE SU TIPO DE DOCUMENTO <span className="text-red-600" aria-label="obligatorio">*</span>
                             </label>
-                            <select
+                            <div className="relative">
+<select
                                 name="tipo_documento"
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                className={`${campoClase("tipo_documento")} pr-14`}
                                 value={paciente.tipo_documento}
-                                onFocus={() => (inputActivo.current = null)}
+                                onFocus={() => { inputActivo.current = null; setCampoActivo("tipo_documento"); }}
                                 onChange={(e) => handleChange("tipo_documento", e.target.value)}
                             >
                                 <option value="" className="text-2xl text-gray-900">Tipo de documento</option>
@@ -913,85 +1132,95 @@ export default function UrgenciasPage() {
                                 <option value="SI" className="text-2xl text-gray-900">Sin identificación</option>
                                 <option value="TE" className="text-2xl text-gray-900">Tarjeta de extranjería</option>
                             </select>
+{valoresCampo.tipo_documento && !erroresCampo.tipo_documento && <CheckCampo derecha="right-9" />}
+</div>
                         </div>
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                DIGITE SU NÚMERO DE DOCUMENTO
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                DIGITE SU NÚMERO DE DOCUMENTO <span className="text-red-600" aria-label="obligatorio">*</span>
                             </label>
-                            <input
+                            <div className="relative">
+<input
                                 type="text"
                                 name="numero_documento"
                                 value={paciente.numero_documento}
                                 maxLength={REGLAS_DOCUMENTO[paciente.tipo_documento]?.maxLength || 20}
                                 onChange={(e) => {
-                                    const regla = REGLAS_DOCUMENTO[paciente.tipo_documento];
-                                    let valor = e.target.value;
-                                    if (regla?.soloNumeros) {
-                                        valor = valor.replace(/\D/g, '');
-                                    }
+                                    const valor = e.target.value;
                                     handleChange("numero_documento", valor);
                                 }}
-                                onFocus={(e) => (inputActivo.current = e.target)}
+                                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                                 onBlur={() => buscarPacienteClinica(paciente.numero_documento)}
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                className={`${campoClase("numero_documento")} pr-12`}
                                 placeholder="Número de documento"
                             />
-                        </div>
+
+{valoresCampo.numero_documento && !erroresCampo.numero_documento && <CheckCampo derecha="right-3" />}
+</div>                        </div>
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                CONFIRME SU NÚMERO DE DOCUMENTO
+                            <label className="mb-1 flex items-center justify-between text-kiosco-nota font-bold text-tinta">
+                                <span>CONFIRME SU NÚMERO DE DOCUMENTO <span className="text-red-600" aria-label="obligatorio">*</span></span>
+                                {estadoConfirmacion === "ok" && <span className="text-tinta">Coinciden</span>}
+                                {estadoConfirmacion === "mal" && <span className="text-red-600">No coinciden</span>}
                             </label>
-                            <input
-                                type="text"
-                                name="confirmar_numero_documento"
-                                value={confirmarNumeroDocumento}
-                                maxLength={REGLAS_DOCUMENTO[paciente.tipo_documento]?.maxLength || 20}
-                                onChange={(e) => {
-                                    const regla = REGLAS_DOCUMENTO[paciente.tipo_documento];
-                                    let valor = e.target.value;
-                                    if (regla?.soloNumeros) {
-                                        valor = valor.replace(/\D/g, '');
-                                    }
-                                    setConfirmarNumeroDocumento(valor);
-                                }}
-                                onFocus={(e) => (inputActivo.current = e.target)}
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
-                                placeholder="Confirme el número de documento"
-                            />
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    name="confirmar_numero_documento"
+                                    value={confirmarNumeroDocumento}
+                                    maxLength={REGLAS_DOCUMENTO[paciente.tipo_documento]?.maxLength || 20}
+                                    onChange={(e) => {
+                                        const valor = e.target.value;
+                                        setConfirmarNumeroDocumento(valor);
+                                    }}
+                                    onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
+                                    className={`${campoClase("confirmar_numero_documento")} pr-12`}
+                                    placeholder="Confirme el número de documento"
+                                />
+                                {estadoConfirmacion === "ok" && <CheckCampo />}
+                                {estadoConfirmacion === "mal" && <CheckCampo tipo="error" />}
+                            </div>
                         </div>
 
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                INGRESE SU NOMBRE
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                INGRESE SU NOMBRE <span className="text-red-600" aria-label="obligatorio">*</span>
                             </label>
-                            <input
+                            <div className="relative">
+<input
                                 type="text"
                                 name="nombre"
                                 placeholder="Nombre"
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                className={`${campoClase("nombre")} pr-12`}
                                 value={paciente.nombre}
-                                onFocus={(e) => (inputActivo.current = e.target)}
+                                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                                 onChange={(e) => handleChange("nombre", e.target.value)}
                             />
-                        </div>
+
+{valoresCampo.nombre && !erroresCampo.nombre && <CheckCampo derecha="right-3" />}
+</div>                        </div>
 
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                INGRESE SU APELLIDO
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                INGRESE SU APELLIDO <span className="text-red-600" aria-label="obligatorio">*</span>
                             </label>
-                            <input
+                            <div className="relative">
+<input
                                 type="text"
                                 name="apellido"
                                 placeholder="Apellido"
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                className={`${campoClase("apellido")} pr-12`}
                                 value={paciente.apellido}
-                                onFocus={(e) => (inputActivo.current = e.target)}
+                                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                                 onChange={(e) => handleChange("apellido", e.target.value)}
                             />
-                        </div>
+
+{valoresCampo.apellido && !erroresCampo.apellido && <CheckCampo derecha="right-3" />}
+</div>                        </div>
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                SELECCIONE SU FECHA DE NACIMIENTO
+                            <label className="mb-1 flex items-center justify-between text-kiosco-nota font-bold text-tinta">
+                                <span>SELECCIONE SU FECHA DE NACIMIENTO <span className="text-red-600" aria-label="obligatorio">*</span></span>
+                                {fechaDia && fechaMes && fechaAnio && <CheckCampo enLinea />}
                             </label>
                             <div className="grid grid-cols-3 gap-2">
                                 <SelectBuscador
@@ -1002,7 +1231,8 @@ export default function UrgenciasPage() {
                                     setTexto={setTextoDia}
                                     abierto={abiertoDia}
                                     setAbierto={setAbiertoDia}
-                                    onFocusCampo={() => (inputActivo.current = { name: 'dia_nacimiento' })}
+                                    nombreCampo="dia_nacimiento"
+                                    onFocusCampo={() => { inputActivo.current = { name: 'dia_nacimiento' }; setCampoActivo('dia_nacimiento'); }}
                                     onSeleccionar={(v) => {
                                         setFechaDia(v);
                                         actualizarFecha(v, fechaMes, fechaAnio);
@@ -1010,9 +1240,9 @@ export default function UrgenciasPage() {
                                 />
 
                                 <select
-                                    className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                    className={campoClase("mes_nacimiento")}
                                     value={fechaMes}
-                                    onFocus={() => (inputActivo.current = null)}
+                                    onFocus={() => { inputActivo.current = null; setCampoActivo("mes_nacimiento"); }}
                                     onChange={(e) => {
                                         setFechaMes(e.target.value);
                                         actualizarFecha(fechaDia, e.target.value, fechaAnio);
@@ -1035,7 +1265,9 @@ export default function UrgenciasPage() {
                                     setTexto={setTextoAnio}
                                     abierto={abiertoAnio}
                                     setAbierto={setAbiertoAnio}
-                                    onFocusCampo={() => (inputActivo.current = { name: 'anio_nacimiento' })}
+                                    nombreCampo="anio_nacimiento"
+                                    alinear="right"
+                                    onFocusCampo={() => { inputActivo.current = { name: 'anio_nacimiento' }; setCampoActivo('anio_nacimiento'); }}
                                     onSeleccionar={(v) => {
                                         setFechaAnio(v);
                                         actualizarFecha(fechaDia, fechaMes, v);
@@ -1044,70 +1276,128 @@ export default function UrgenciasPage() {
                             </div>
                         </div>
                         <div>
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                SELECCIONE SU SEXO
-                            </label>
-                            <select
-                                name="sexo"
-                                className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
-                                value={paciente.sexo}
-                                onFocus={() => (inputActivo.current = null)}
-                                onChange={(e) => handleChange("sexo", e.target.value)}
-                            >
-                                <option value="" className="text-2xl text-gray-900">Sexo</option>
-                                <option value="M" className="text-2xl text-gray-900">Masculino</option>
-                                <option value="F" className="text-2xl text-gray-900">Femenino</option>
-                            </select>
-                        </div>
-                        <div className="col-span-2">
-                            <label className="block text-lg font-semibold text-gray-700 mb-1">
-                                ¿ CON QUÉ EPS O SEGURO VIENE?
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                SELECCIONE SU SEXO <span className="text-red-600" aria-label="obligatorio">*</span>
                             </label>
                             <div className="relative">
                                 <input
                                     type="text"
+                                    readOnly
+                                    inputMode="none"
+                                    name="sexo"
+                                    placeholder="Sexo"
+                                    className={`${campoClase("sexo")} cursor-pointer pr-12`}
+                                    value={SEXOS[paciente.sexo] || ""}
+                                    onFocus={() => { inputActivo.current = null; setCampoActivo("sexo"); setAbiertoSexo(true); }}
+                                    onClick={() => setAbiertoSexo(true)}
+                                    onBlur={() => setAbiertoSexo(false)}
+                                />
+                                {paciente.sexo && !abiertoSexo && <CheckCampo />}
+                                {abiertoSexo && (
+                                    <div
+                                        className="absolute left-0 top-full z-20 mt-1 w-full overflow-hidden rounded-cabecera border-2 border-primario bg-white shadow-submenu"
+                                        onPointerDown={(e) => e.preventDefault()}
+                                    >
+                                        <p className="bg-primario-claro px-4 py-2 text-kiosco-nota font-bold text-primario">
+                                            Seleccione una opción.
+                                        </p>
+                                        {Object.entries(SEXOS).map(([valor, etiqueta]) => (
+                                            <button
+                                                key={valor}
+                                                type="button"
+                                                className="flex min-h-[3.25rem] w-full items-center justify-between border-t border-primario-claro px-4 py-2 text-left text-kiosco-cuerpo text-tinta active:bg-primario active:text-white"
+                                                onClick={() => { handleChange("sexo", valor); setAbiertoSexo(false); }}
+                                            >
+                                                <span>{etiqueta}</span>
+                                                {paciente.sexo === valor && <span className="font-bold text-green-700">✓</span>}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <div className="col-span-2">
+                            <label className="mb-1 block text-kiosco-nota font-bold text-tinta">
+                                ¿ CON QUÉ EPS O SEGURO VIENE? <span className="text-red-600" aria-label="obligatorio">*</span>
+                            </label>
+
+                            {/* Los resultados flotan sobre el campo: así la pantalla nunca se alarga ni lleva scroll */}
+                            <div className="relative">
+                                <input
+                                    type="text"
                                     name="busqueda_contrato"
-                                    placeholder="Seleccionao o Busca  EPS, SOAT o Particular..."
-                                    className="border-2 border-gray-300 px-3 py-5 rounded-lg w-full text-xl text-gray-900 font-medium focus:border-indigo-500 focus:outline-none transition-all"
+                                    placeholder="Escriba el nombre de su EPS, SOAT o Particular"
+                                    className={`${campoClase("busqueda_contrato")} pr-14`}
                                     value={busquedaContrato}
-                                    onFocus={(e) => (inputActivo.current = e.target)}
+                                    onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                                     onChange={(e) => {
                                         setBusquedaContrato(e.target.value);
                                         setContratoSeleccionado(null);
                                     }}
                                 />
+
                                 {contratoSeleccionado && (
-                                    <p className="text-lg text-green-700 mt-1 font-semibold">
-                                        ✅ Seleccionado: {contratoSeleccionado.nombre}
-                                    </p>
+                                    <IconoEstado tipo="ok" className="pointer-events-none absolute right-3 top-1/2 h-8 w-8 -translate-y-1/2" />
                                 )}
+
                                 {busquedaContrato && !contratoSeleccionado && (
-                                    <div className="absolute z-10 w-full bg-white border-2 border-gray-200 rounded-lg mt-1 max-h-64 overflow-y-auto shadow-lg">
-                                        {contratos
-                                            .filter(c => c.nombre.toLowerCase().includes(busquedaContrato.toLowerCase()))
-                                            .slice(0, 8)
-                                            .map(c => (
-                                                <div
-                                                    key={c.nit}
-                                                    className="px-3 py-4 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 text-xl text-gray-900 font-medium"
-                                                    onClick={() => {
-                                                        setContratoSeleccionado(c);
-                                                        setBusquedaContrato(c.nombre);
-                                                    }}
-                                                >
-                                                    {c.nombre}
-                                                </div>
-                                            ))}
+                                    <div
+                                        className="absolute bottom-full left-0 right-0 z-20 mb-1 overflow-hidden rounded-cabecera border-2 border-primario bg-white shadow-submenu"
+                                        onPointerDown={(e) => e.preventDefault()}
+                                    >
+                                        <p className="bg-primario-claro px-4 py-2 text-kiosco-nota font-bold text-primario">
+                                            {coincidenciasEps.length === 0
+                                                ? "No encontramos resultados. Revise lo que escribió."
+                                                : coincidenciasEps.length > mostradasEps.length
+                                                    ? `Mostrando ${mostradasEps.length} de ${coincidenciasEps.length}. Escriba más letras para acotar.`
+                                                    : `${coincidenciasEps.length} ${coincidenciasEps.length === 1 ? "resultado" : "resultados"}. Toque el suyo.`}
+                                        </p>
+                                        {mostradasEps.map((c) => (
+                                            <button
+                                                key={c.nit}
+                                                type="button"
+                                                onClick={() => elegirContrato(c)}
+                                                className="flex min-h-[3.25rem] w-full items-center border-t border-primario-claro px-4 py-2 text-left text-kiosco-cuerpo text-tinta active:bg-primario active:text-white"
+                                            >
+                                                <span>{resaltar(c.nombre)}</span>
+                                            </button>
+                                        ))}
                                     </div>
                                 )}
                             </div>
+
+                            {!busquedaContrato && !contratoSeleccionado && opcionesFrecuentes.length > 0 && (
+                                <div className="mt-1 flex flex-wrap items-center gap-2">
+                                    <span className="text-kiosco-nota font-bold text-tinta">Más comunes:</span>
+                                    {opcionesFrecuentes.map((f) => (
+                                        <button
+                                            key={f.nit + f.etiqueta}
+                                            type="button"
+                                            onClick={() => elegirContrato(f.contrato)}
+                                            title={f.contrato.nombre}
+                                            className="rounded-full border-2 border-primario bg-white px-4 py-1 text-kiosco-nota font-bold text-primario active:bg-primario active:text-white"
+                                        >
+                                            {f.etiqueta}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
 
 
-                    <div className="flex gap-4 mt-5">
+                    <p className={`mt-1 flex items-center gap-2 text-kiosco-nota font-bold ${problemas.length ? "text-red-700" : "text-tinta"}`}>
+                        {problemas.length === 0 && faltantes.length === 0 && <IconoEstado tipo="ok" className="h-6 w-6" />}
+                        {problemas.length
+                            ? problemas.join(" ")
+                            : faltantes.length
+                                ? `Falta${faltantes.length > 1 ? "n" : ""} ${faltantes.length}: ${faltantes.join(", ")}.`
+                                : "Todo listo. Presione “Generar Turno”."}
+                    </p>
+
+                    <div className="mt-2 flex gap-4">
                         <button
-                            className="bg-[#5B6BB1] text-white px-3 py-5 rounded-lg w-full text-lg font-bold bg-[#5564A8] transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-primario bg-primario px-6 py-2 text-kiosco-menu font-bold text-white shadow-cabecera transition-all active:scale-95 disabled:opacity-50"
                             onClick={handleGuardar}
                             disabled={generando}
                         >
@@ -1118,7 +1408,7 @@ export default function UrgenciasPage() {
                         </button>
 
                         <button
-                            className="bg-gray-500 text-white px-6 py-3 rounded-lg text-lg font-bold hover:bg-gray-600 transition-all active:scale-95 shadow-lg flex items-center justify-center gap-2"
+                            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-primario bg-white px-6 py-2 text-kiosco-menu font-bold text-primario shadow-cabecera transition-all active:scale-95 disabled:opacity-50"
                             onClick={limpiarFormulario}
                             disabled={generando}
                         >
@@ -1131,7 +1421,7 @@ export default function UrgenciasPage() {
                 </div>
             </div>
 
-            <TecladoMovil onClickTecla={escribirTecla} onBorrar={borrarTecla} />
+            <TecladoMovil onClickTecla={escribirTecla} onBorrar={borrarTecla} soloNumeros={tecladoSoloNumeros} hayCampo={CAMPOS_CON_TECLADO.includes(campoActivo)} />
         </div>
     );
 }
