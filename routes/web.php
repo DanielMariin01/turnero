@@ -37,7 +37,7 @@ Route::redirect('/admin/login', '/panel/login');
 Route::post('/panel/logout', \App\Http\Controllers\Auth\CerrarSesionController::class)->name('logout');
 
 // API del panel de turnos para el personal (React). Usa la sesión del login y el token CSRF; siempre responde JSON.
-Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson::class, 'auth', \App\Http\Middleware\ExigirAreaElegida::class])->group(function () {
+Route::prefix('panel/api')->middleware([\App\Http\Middleware\ForzarRespuestaJson::class, 'auth', \App\Http\Middleware\ExigirUsuarioActivo::class, \App\Http\Middleware\ExigirAreaElegida::class])->group(function () {
     Route::get('/yo', \App\Http\Controllers\Panel\SesionController::class);
     Route::post('/area', [\App\Http\Controllers\Panel\SesionController::class, 'elegirArea']);
     Route::post('/consultorio', [\App\Http\Controllers\Panel\SesionController::class, 'elegirConsultorio']);
