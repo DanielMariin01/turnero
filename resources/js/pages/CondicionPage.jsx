@@ -3,7 +3,6 @@ import Swal from "sweetalert2";
 import OpcionKiosco from "../components/OpcionKiosco";
 import PantallaKiosco from "../components/PantallaKiosco";
 import useVolverAlInicio from "../hooks/useVolverAlInicio";
-import { MODO_PRUEBA } from "../modoPrueba";
 import gestante from "../../imagenes/gestante.png";
 import movilidadReducida from "../../imagenes/movilidad_reducida1.png";
 import adultoMayor from "../../imagenes/adulto_mayor.png";
@@ -56,14 +55,6 @@ export default function CondicionPage() {
         Swal.showLoading();
       }
     });
-
-    // Prueba: no se llama al servidor; se muestra un turno de ejemplo.
-    if (MODO_PRUEBA) {
-      await new Promise((listo) => setTimeout(listo, 800));
-      Swal.close();
-      navigate("/turno", { state: { turno: { numero_turno: "PRUEBA", motivo, condicion, paciente } } });
-      return;
-    }
 
     try {
       const payload = {

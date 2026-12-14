@@ -1,4 +1,3 @@
-import { MODO_PRUEBA } from "../modoPrueba";
 import "../pages/kiosco.css";
 
 /**
@@ -8,12 +7,6 @@ import "../pages/kiosco.css";
 export default function PantallaKiosco({ titulo, indicacion, textoVolver, onVolver, icono, resumen, children }) {
   return (
     <main className="flex min-h-screen w-full max-w-portal flex-col justify-center gap-5 p-4 font-asap sm:p-5">
-      {MODO_PRUEBA && (
-        <p className="fixed right-0 top-0 z-50 rounded-bl-cabecera bg-red-600 px-3 py-1 text-cuerpo font-bold text-white">
-          MODO PRUEBA: no se crean turnos
-        </p>
-      )}
-
       <header className={`rounded-2xl bg-white px-4 py-4 text-center shadow-submenu ${resumen ? "mx-auto w-full max-w-4xl" : ""}`}>
         {icono}
         <h1 className="text-kiosco-titulo font-bold text-primario">{titulo}</h1>
