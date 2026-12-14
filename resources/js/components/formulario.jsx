@@ -25,6 +25,12 @@ export default function Formulario() {
   const [mensaje, setMensaje] = useState("");
 
   const handleBuscar = async () => {
+    // El número de documento es obligatorio.
+    if (!paciente.numero_documento.trim()) {
+      setMensaje("El número de documento es obligatorio.");
+      return;
+    }
+
     setCargando(true);
     setMensaje("");
 
@@ -96,11 +102,13 @@ export default function Formulario() {
 
           {/* Número documento */}
           <label className="block text-kiosco-menu font-bold mb-2 text-tinta">
-            Número de documento
+            Número de documento <span className="text-red-600">*</span>
           </label>
 
           <input
             type="text"
+            required
+            aria-required="true"
             className="border-2 border-gray-300 focus:border-primario focus:outline-none rounded-cabecera p-4 w-full text-kiosco-cuerpo text-tinta mb-6"
             value={paciente.numero_documento}
             onChange={(e) => {

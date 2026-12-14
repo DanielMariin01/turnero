@@ -17,6 +17,7 @@ export default function FormularioRegistro() {
 
   // Referencias y estados para el escáner
   const inputActivo = useRef(null);
+  const [campoActivo, setCampoActivo] = useState("");
   const [scanBuffer, setScanBuffer] = useState('');
   const [mensajeEscaneo, setMensajeEscaneo] = useState('');
   const scanTimeoutRef = useRef(null);
@@ -376,7 +377,7 @@ export default function FormularioRegistro() {
         text: "El paciente fue registrado correctamente.",
         icon: "success",
         confirmButtonText: "Aceptar",
-      }).then(() => navigate("/"));
+      }).then(() => navigate("/bienvenida", { state: { paciente: data } }));
     } catch (error) {
       Swal.fire({
         title: "Error",
@@ -399,90 +400,80 @@ export default function FormularioRegistro() {
     });
     setMensajeEscaneo('');
     inputActivo.current = null;
+    setCampoActivo("");
   };
 
   // ============================================
-  // TECLADO OPTIMIZADO PARA 24"
+  // TECLADO EN PANTALLA: teclas grandes y de alto contraste, pensado
+  // para personas mayores. Con el campo de documento activo solo
+  // se pueden escribir números.
   // ============================================
-  const TecladoMovil = ({ onClickTecla, onBorrar }) => {
-    const fila1 = "QWERTYUIOP".split("");
-    const fila2 = "ASDFGHJKL".split("");
-    const fila3 = "ZXCVBNM".split("");
+  const TecladoMovil = ({ onClickTecla, onBorrar, soloNumeros, hayCampo }) => {
     const numeros = "1234567890".split("");
+    const fila1 = "QWERTYUIOP".split("");
+    const fila2 = "ASDFGHJKLÑ".split("");
+    const fila3 = "ZXCVBNM".split("");
+
+    const tecla =
+      "h-[clamp(2.75rem,6vh,4.25rem)] min-w-0 flex-1 rounded-xl text-kiosco-titulo font-bold shadow-[0_3px_0_rgba(0,0,0,0.35)] transition-all active:translate-y-0.5 active:scale-95 active:shadow-none";
+    const teclaLetra = `${tecla} border-2 border-white bg-white text-tinta active:bg-primario active:text-white disabled:cursor-not-allowed disabled:border-primario-700 disabled:bg-primario-700 disabled:text-white/40 disabled:shadow-none`;
+    const teclaNumero = `${tecla} border-2 border-acento-claro bg-acento-claro text-primario-800 active:bg-primario active:text-white`;
 
     return (
-      <div className="w-full bg-primario-800 p-3 rounded-t-2xl shadow-submenu">
-        {/* Fila de números */}
-        <div className="flex justify-center gap-1.5 mb-2">
-          {numeros.map((num) => (
-            <button
-              key={num}
-              onClick={() => onClickTecla(num)}
-              className="bg-primario-claro text-primario p-2 rounded-lg text-kiosco-menu font-bold hover:bg-white w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
-            >
-              {num}
-            </button>
-          ))}
-        </div>
+      <div
+        className="w-full bg-primario-800 px-3 pb-2 pt-1 shadow-submenu"
+        onPointerDown={(e) => e.preventDefault()}
+      >
+        <div className="mx-auto flex max-w-6xl flex-col gap-1.5">
+          <p className="text-center text-kiosco-nota font-bold text-white">
+            {!hayCampo
+              ? "Toque un campo para empezar a escribir"
+              : soloNumeros
+                ? "Escriba solo números"
+                : "Escriba con el teclado"}
+          </p>
 
-        {/* Primera fila - QWERTY */}
-        <div className="flex justify-center gap-1.5 mb-2">
-          {fila1.map((letra) => (
-            <button
-              key={letra}
-              onClick={() => onClickTecla(letra)}
-              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
-            >
-              {letra}
-            </button>
-          ))}
-        </div>
+          <div className="flex gap-2">
+            {numeros.map((n) => (
+              <button key={n} type="button" onClick={() => onClickTecla(n)} className={teclaNumero}>
+                {n}
+              </button>
+            ))}
+          </div>
 
-        {/* Segunda fila - ASDF */}
-        <div className="flex justify-center gap-1.5 mb-2">
-          {fila2.map((letra) => (
-            <button
-              key={letra}
-              onClick={() => onClickTecla(letra)}
-              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
-            >
-              {letra}
-            </button>
+          {[fila1, fila2].map((fila, idx) => (
+            <div key={idx} className="flex gap-2">
+              {fila.map((letra) => (
+                <button key={letra} type="button" disabled={soloNumeros} onClick={() => onClickTecla(letra)} className={teclaLetra}>
+                  {letra}
+                </button>
+              ))}
+            </div>
           ))}
-        </div>
 
-        {/* Tercera fila - ZXCV + Borrar */}
-        <div className="flex justify-center gap-1.5 mb-2">
-          <button
-            onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-kiosco-nota transition-all active:scale-95"
-          >
-            ← DEL
-          </button>
-
-          {fila3.map((letra) => (
+          {/* Como en el celular: la última fila de letras va centrada y con la tecla de borrar a la derecha */}
+          <div className="flex gap-2">
+            <span className="min-w-0 flex-[1.5]" aria-hidden="true" />
+            {fila3.map((letra) => (
+              <button key={letra} type="button" disabled={soloNumeros} onClick={() => onClickTecla(letra)} className={teclaLetra}>
+                {letra}
+              </button>
+            ))}
             <button
-              key={letra}
-              onClick={() => onClickTecla(letra)}
-              className="bg-white text-tinta p-2 rounded-lg text-kiosco-menu font-bold hover:bg-primario-claro w-8 sm:w-12 md:w-16 h-12 transition-all active:scale-95"
+              type="button"
+              onClick={onBorrar}
+              aria-label="Borrar"
+              className={`${tecla} flex-[1.5] border-2 border-red-600 bg-red-600 text-white active:bg-red-700`}
             >
-              {letra}
+              ⌫
             </button>
-          ))}
+          </div>
 
           <button
-            onClick={onBorrar}
-            className="bg-red-600 text-white p-2 rounded-lg font-bold hover:bg-red-700 w-12 sm:w-20 h-12 text-kiosco-nota transition-all active:scale-95"
-          >
-            DEL →
-          </button>
-        </div>
-
-        {/* Barra espaciadora */}
-        <div className="flex justify-center gap-1.5">
-          <button
+            type="button"
+            disabled={soloNumeros}
             onClick={() => onClickTecla(" ")}
-            className="bg-secundario text-white p-2 rounded-lg font-bold hover:bg-secundario-600 flex-1 h-12 text-kiosco-menu transition-all active:scale-95"
+            className={`${tecla} mx-auto w-3/5 flex-none border-2 border-secundario bg-secundario-600 text-white active:bg-secundario disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none`}
           >
             ESPACIO
           </button>
@@ -494,40 +485,40 @@ export default function FormularioRegistro() {
   const escribirTecla = (tecla) => {
     if (!inputActivo.current) return;
     const campo = inputActivo.current;
-    handleChange(campo.name, paciente[campo.name] + tecla);
+    setPaciente((prev) => ({ ...prev, [campo.name]: prev[campo.name] + tecla }));
   };
 
   const borrarTecla = () => {
     if (!inputActivo.current) return;
     const campo = inputActivo.current;
-    handleChange(campo.name, paciente[campo.name].slice(0, -1));
+    setPaciente((prev) => ({ ...prev, [campo.name]: prev[campo.name].slice(0, -1) }));
   };
 
   // ============================================
   // RENDER
   // ============================================
-  const estiloCampo =
-    "w-full rounded-cabecera border-2 border-gray-300 px-3 py-2 text-kiosco-cuerpo text-tinta focus:border-primario focus:outline-none";
+  const campoClase = (nombre) =>
+    `w-full rounded-cabecera border-2 px-3 py-2 text-kiosco-cuerpo text-tinta focus:outline-none ${campoActivo === nombre ? "border-primario ring-4 ring-primario/30" : "border-gray-300"}`;
   const estiloEtiqueta = "block text-kiosco-menu font-bold text-tinta";
   const estiloBoton =
     "flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-6 py-2 text-kiosco-menu font-bold shadow-cabecera transition-all active:scale-95";
 
   return (
-    <div className="flex h-screen w-full flex-col font-asap">
+    <div className="flex h-screen w-full flex-col pt-[max(8vh,3.5rem)] font-asap">
       {/* FORMULARIO - PARTE SUPERIOR */}
       <div className="flex flex-1 overflow-auto p-2">
         {/* m-auto: centra sin cortar la parte de arriba cuando no cabe */}
-        <div className="m-auto w-full max-w-5xl rounded-2xl bg-white px-5 py-3 shadow-submenu">
+        <div className="m-auto w-full max-w-5xl rounded-2xl bg-white px-5 py-2 shadow-submenu">
           <h1 className="text-center text-kiosco-titulo font-bold text-primario">Registro de Paciente</h1>
 
           {/* INSTRUCCIONES DE ESCANEO */}
-          <div className="mt-2 flex items-center gap-3 rounded-cabecera bg-primario-claro px-4 py-2">
+          <div className="mt-1 flex items-center gap-3 rounded-cabecera bg-primario-claro px-4 py-1">
             <svg className="h-6 w-6 flex-shrink-0 text-primario" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
             </svg>
             <p className="text-kiosco-cuerpo text-tinta">
               <strong className="text-primario">Escaneo rápido:</strong> pase el código de barras del{" "}
-              <strong>reverso de la cédula</strong> para completar los datos automáticamente.
+              <strong>reverso de la cédula</strong>.
             </p>
           </div>
 
@@ -552,9 +543,9 @@ export default function FormularioRegistro() {
               <input
                 type="text"
                 name="nombre"
-                className={estiloCampo}
+                className={campoClase("nombre")}
                 value={paciente.nombre}
-                onFocus={(e) => (inputActivo.current = e.target)}
+                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                 onChange={(e) => handleChange("nombre", e.target.value)}
               />
             </label>
@@ -564,9 +555,9 @@ export default function FormularioRegistro() {
               <input
                 type="text"
                 name="apellido"
-                className={estiloCampo}
+                className={campoClase("apellido")}
                 value={paciente.apellido}
-                onFocus={(e) => (inputActivo.current = e.target)}
+                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                 onChange={(e) => handleChange("apellido", e.target.value)}
               />
             </label>
@@ -575,9 +566,9 @@ export default function FormularioRegistro() {
               <span className={estiloEtiqueta}>Tipo de documento</span>
               <select
                 name="tipo_documento"
-                className={`${estiloCampo} bg-white`}
+                className={`${campoClase("tipo_documento")} bg-white`}
                 value={paciente.tipo_documento}
-                onFocus={() => (inputActivo.current = null)}
+                onFocus={() => { inputActivo.current = null; setCampoActivo(""); }}
                 onChange={(e) => handleChange("tipo_documento", e.target.value)}
               >
                 <option value="">Seleccione...</option>
@@ -594,9 +585,9 @@ export default function FormularioRegistro() {
               <input
                 type="text"
                 name="numero_documento"
-                className={estiloCampo}
+                className={campoClase("numero_documento")}
                 value={paciente.numero_documento}
-                onFocus={(e) => (inputActivo.current = e.target)}
+                onFocus={(e) => { inputActivo.current = e.target; setCampoActivo(e.target.name); }}
                 onChange={(e) =>
                   handleChange("numero_documento", e.target.value.replace(/\D/g, ""))
                 }
@@ -605,7 +596,7 @@ export default function FormularioRegistro() {
           </div>
 
           {/* BOTONES DE ACCIÓN */}
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
             <button type="button" className={`${estiloBoton} border-primario bg-primario text-white`} onClick={handleGuardar}>
               Guardar registro
             </button>
@@ -620,7 +611,7 @@ export default function FormularioRegistro() {
       </div>
 
       {/* TECLADO - PARTE INFERIOR */}
-      <TecladoMovil onClickTecla={escribirTecla} onBorrar={borrarTecla} />
+      <TecladoMovil onClickTecla={escribirTecla} onBorrar={borrarTecla} soloNumeros={campoActivo === "numero_documento"} hayCampo={Boolean(campoActivo)} />
     </div>
   );
 }
