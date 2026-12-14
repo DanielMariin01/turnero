@@ -15,6 +15,8 @@ const BLOBS = [
 
 /** Ingreso al panel: número de documento y, solo para administradores, la contraseña. */
 export default function IngresoPage({ aviso }) {
+    // Llegan aquí tras cerrarse la sesión por falta de actividad.
+    const porInactividad = new URLSearchParams(window.location.search).get('motivo') === 'inactividad';
     const [cedula, setCedula] = useState('');
     const [password, setPassword] = useState('');
     const [requierePassword, setRequierePassword] = useState(false);
@@ -75,6 +77,15 @@ export default function IngresoPage({ aviso }) {
                             <img className="login-logo" src="/imagenes/login/logo2.png" alt="Clínica Central del Eje" />
 
                             <p className="login-bienvenida">Bienvenido, por favor ingresar su número de documento.</p>
+
+                            {porInactividad && (
+                                <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '.75rem', marginBottom: '.75rem', padding: '.625rem .875rem', border: '1px solid #FCD34D', borderRadius: '8px', background: '#FFFBEB', color: '#92400E', fontSize: '14px', lineHeight: '20px' }}>
+                                    <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0, color: '#D97706' }}>
+                                        <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7Z" />
+                                    </svg>
+                                    <span><strong>Tu sesión se cerró por inactividad.</strong> Ingresa de nuevo para continuar.</span>
+                                </div>
+                            )}
 
                             {aviso && (
                                 <p className="login-error" role="alert" style={{ marginBottom: '.75rem', textAlign: 'center' }}>

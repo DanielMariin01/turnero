@@ -47,6 +47,16 @@ export function erroresDeCampos(resultado) {
     return Object.fromEntries(Object.entries(e).map(([k, v]) => [k.replace(/\.\d+$/, ''), v[0]]));
 }
 
+/** Cierre automático por falta de actividad: el ingreso muestra el aviso con su ícono. */
+export async function cerrarPorInactividad() {
+    await fetch('/panel/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html', 'X-XSRF-TOKEN': tokenCsrf() },
+    }).catch(() => {});
+    window.location.href = '/panel/login?motivo=inactividad';
+}
+
 export async function cerrarSesion() {
     await fetch('/panel/logout', {
         method: 'POST',

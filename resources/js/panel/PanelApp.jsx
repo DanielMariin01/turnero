@@ -9,6 +9,7 @@ import ElegirArea from './ElegirArea';
 import ElegirConsultorio from './ElegirConsultorio';
 import MedicoPage from './MedicoPage';
 import PanelLayout from './PanelLayout';
+import VigilanteInactividad from './VigilanteInactividad';
 import TurnosAdminPage from './TurnosAdminPage';
 import VideosPage from './VideosPage';
 import { AvisosProveedor, Cargador } from './ui';
@@ -24,7 +25,7 @@ const CATALOGOS = ['usuarios', 'modulos', 'consultorios'];
 const TURNOS_ADMIN = ['historial', 'reportes'];
 
 /** Panel del personal (React). Se monta en /panel/* y usa el login de /panel/login. */
-export default function PanelApp() {
+function PanelContenido() {
     const [sesion, setSesion] = useState(null);
     const [error, setError] = useState(false);
     const [cambiando, setCambiando] = useState(false);
@@ -89,5 +90,15 @@ export default function PanelApp() {
                 </Routes>
             </BrowserRouter>
         </AvisosProveedor>
+    );
+}
+
+/** El panel con su vigilante de inactividad (solo hay sesión mientras se muestra algo distinto del error). */
+export default function PanelApp() {
+    return (
+        <>
+            <PanelContenido />
+            <VigilanteInactividad />
+        </>
     );
 }
