@@ -56,8 +56,8 @@ function PanelContenido() {
     // El médico elige consultorio antes de ver su cola (o cuando pide cambiarlo).
     const { consultorio } = sesion;
     if (consultorio.requiere && (!consultorio.actual || cambiando)) {
-        const elegido = (nueva) => {
-            window.history.replaceState(null, '', `/panel/${nueva.consultorio.inicio}`);
+        const elegido = (nueva, modo) => {
+            window.history.replaceState(null, '', `/panel/${modo ?? nueva.consultorio.inicio}`);
             setSesion(nueva);
             setCambiando(false);
         };
