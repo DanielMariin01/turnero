@@ -8,6 +8,12 @@ const numeroDe = (nombre) => /^consultorio\s+(\d+)$/i.exec(nombre.trim())?.[1];
 // Colores de la paleta del sistema; se alternan entre tarjetas.
 const COLORES = ['bg-primario', 'bg-secundario', 'bg-acento', 'bg-amber-600', 'bg-green-600'];
 
+// Consulta médica: el médico puede atender urgencias o prepagada según el día.
+const MODOS = [
+    { id: 'consulta-medica-urgencias', titulo: 'Consulta médica urgencias', icono: 'assignment_ind', color: 'bg-primario' },
+    { id: 'consulta-medica-prepagada', titulo: 'Consulta médica prepagada', icono: 'health_and_safety', color: 'bg-secundario' },
+];
+
 // La animación se ve al menos este tiempo, aunque el servidor responda antes.
 const ESPERA_MINIMA_MS = 1200;
 
@@ -15,7 +21,11 @@ const ESPERA_MINIMA_MS = 1200;
 export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
     const avisar = useAvisos();
     const [enviando, setEnviando] = useState(null);
+    const [modo, setModo] = useState(null);
     const { actual, grupos } = sesion.consultorio;
+    // Quien tiene consulta médica de urgencias y de prepagada elige primero cuál atiende hoy.
+    const ids = sesion.paneles.map((p) => p.id);
+    const eligeModo = MODOS.every((m) => ids.includes(m.id));
 
     const elegir = async (id) => {
         setEnviando(id);
@@ -24,7 +34,7 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
             new Promise((listo) => setTimeout(listo, ESPERA_MINIMA_MS)),
         ]);
 
-        if (r.ok) return onElegido(r.datos);
+        if (r.ok) return onElegido(r.datos, modo);
 
         setEnviando(null);
         avisar(mensajeDeError(r), 'error');
@@ -44,8 +54,38 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
             </header>
 
             <main className="mx-auto max-w-portal px-3 py-5 sm:px-4 sm:py-8 desk:px-10">
+                {eligeModo && modo === null ? (
+                    <>
+                        <h1 className="text-2xl font-bold text-primario">¿Qué vas a atender hoy?</h1>
+                        <p className="mt-1 text-gray-500">{sesion.nombre}</p>
+                        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            {MODOS.map((m) => (
+                                <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => setModo(m.id)}
+                                    className={`flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center text-white shadow-cabecera transition hover:-translate-y-0.5 hover:shadow-submenu hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-primario-800 ${m.color}`}
+                                >
+                                    <Icono nombre={m.icono} tamano={40} />
+                                    <span className="text-xl font-bold">{m.titulo}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <>
                 <h1 className="text-2xl font-bold text-primario">¿En qué consultorio vas a trabajar?</h1>
-                <p className="mt-1 text-gray-500">{sesion.nombre}</p>
+                <p className="mt-1 text-gray-500">
+                    {sesion.nombre}
+                    {eligeModo && ` · ${MODOS.find((m) => m.id === modo).titulo}`}
+                </p>
+                {eligeModo && (
+                    <div className="mt-3">
+                        <Boton tono="borde" pequeno icono="swap_horiz" onClick={() => setModo(null)}>
+                            Cambiar lo que atiendo
+                        </Boton>
+                    </div>
+                )}
 
                 {grupos.map((g) => (
                     <section key={g.area} className="mt-6">
@@ -83,6 +123,8 @@ export default function ElegirConsultorio({ sesion, onElegido, onVolver }) {
                         )}
                     </section>
                 ))}
+                    </>
+                )}
 
                 {onVolver && (
                     <div className="mt-8">
