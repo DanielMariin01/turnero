@@ -40,6 +40,41 @@ function CheckCampo({ derecha = "right-3", enLinea = false, tipo = "ok" }) {
     );
 }
 
+// Aviso "ya tiene un turno": muestra turno e ingreso y un contador (min:seg) que baja hasta poder pedir otro.
+function formatoContador(segundos) {
+    const m = Math.floor(segundos / 60);
+    const s = segundos % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function mostrarTurnoExistente({ numero_turno, ingreso_consecutivo, restante_segundos }) {
+    const finaliza = Date.now() + restante_segundos * 1000;
+    let intervalo = null;
+
+    return Swal.fire({
+        icon: "info",
+        title: "Usted ya tiene un turno",
+        html: `
+            <p>Turno: <b>${numero_turno ?? ""}</b></p>
+            <p>Ingreso: <b>${ingreso_consecutivo ?? ""}</b></p>
+            <p style="margin-top:12px">Podrá generar otro turno en:</p>
+            <p id="contador-turno" style="font-size:2.5rem;font-weight:700">${formatoContador(restante_segundos)}</p>
+            <p style="font-size:0.85rem">minutos : segundos</p>
+        `,
+        confirmButtonText: "Aceptar",
+        allowOutsideClick: false,
+        didOpen: () => {
+            const el = document.getElementById("contador-turno");
+            intervalo = setInterval(() => {
+                const faltan = Math.max(0, Math.ceil((finaliza - Date.now()) / 1000));
+                if (el) el.textContent = formatoContador(faltan);
+                if (faltan <= 0) Swal.close();
+            }, 250);
+        },
+        willClose: () => clearInterval(intervalo),
+    });
+}
+
 export default function UrgenciasPage() {
     const navigate = useNavigate();
     const procesandoRef = useRef(false);
@@ -566,6 +601,13 @@ export default function UrgenciasPage() {
             });
 
             const data = await response.json();
+
+            if (response.status === 409 && data.turno_existente) {
+                await mostrarTurnoExistente(data.turno_existente);
+                procesandoRef.current = false;
+                setGenerando(false);
+                return;
+            }
 
             if (!response.ok) {
                 throw new Error(data.message || "Error al generar el turno");
