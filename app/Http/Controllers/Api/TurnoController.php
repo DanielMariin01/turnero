@@ -169,18 +169,76 @@ class TurnoController extends Controller
             }
         }
 
-        try {
-            $turno = $clinica->crearTurnoUrgencias($validated);
-        } catch (\Throwable $e) {
+        // Un mismo paciente no puede generar otro turno de urgencias antes de que pasen N minutos.
+        // El candado evita que dos envíos casi simultáneos pasen la revisión a la vez.
+        $minutosEspera = (int) config('turnos.espera_nuevo_turno_minutos', 10);
+        $candado = \Illuminate\Support\Facades\Cache::lock('turno_urgencias_' . $validated['numero_documento'], 60);
+
+        if (!$candado->get()) {
             return response()->json([
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'Su turno ya se está generando. Por favor espere un momento.',
+            ], 409);
+        }
+
+        try {
+            $reciente = $this->turnoUrgenciasReciente($validated['numero_documento'], $validated['contrato_nit'], $minutosEspera);
+
+            if ($reciente) {
+                return response()->json([
+                    'message' => 'Usted ya tiene un turno de urgencias.',
+                    'turno_existente' => $reciente,
+                ], 409);
+            }
+
+            try {
+                $turno = $clinica->crearTurnoUrgencias($validated);
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                ], 500);
+            }
+        } finally {
+            $candado->release();
         }
 
         return response()->json([
             'message' => 'Su turno se ha generado correctamente.',
             'turno' => $turno,
         ], 201);
+    }
+
+    /**
+     * Último turno de urgencias del documento con el MISMO contrato, creado hace menos de $minutos minutos
+     * y todavía vigente. Devuelve null si no hay. Solo lee la base local (turno): no toca la clínica.
+     * No bloquean: otro contrato (el paciente pudo equivocarse de EPS), un turno atendido o cancelado
+     * (no_atendido) ni uno revertido por fallo de impresión (se borra).
+     */
+    private function turnoUrgenciasReciente(string $documento, string $contratoNit, int $minutos): ?array
+    {
+        $turno = Turno::where('motivo', 'urgencias')
+            ->where('contrato_nit', $contratoNit)
+            ->whereNotIn('estado', ['atendido', 'no_atendido'])
+            ->whereDate('fecha', '>=', now()->subDay()->toDateString())
+            ->whereHas('paciente', fn ($q) => $q->where('numero_documento', $documento))
+            ->orderByDesc('id_turno')
+            ->first();
+
+        if (!$turno) {
+            return null;
+        }
+
+        $creado = Carbon::parse($turno->fecha . ' ' . $turno->hora);
+        $restante = $creado->copy()->addMinutes($minutos)->diffInSeconds(now(), false) * -1;
+
+        if ($restante <= 0) {
+            return null;
+        }
+
+        return [
+            'numero_turno' => $turno->numero_turno,
+            'ingreso_consecutivo' => $turno->ingreso_consecutivo,
+            'restante_segundos' => (int) ceil($restante),
+        ];
     }
 
     public function imprimir($id_turno)

@@ -9,4 +9,10 @@ return [
     */
     'solo_mi_consultorio' => (bool) env('TURNOS_SOLO_MI_CONSULTORIO', false),
 
+    /*
+    | Urgencias: minutos que debe esperar un paciente para generar otro turno
+    | (evita turnos e ingresos duplicados).
+    */
+    'espera_nuevo_turno_minutos' => (int) env('TURNOS_ESPERA_NUEVO_TURNO_MINUTOS', 10),
+
 ];
