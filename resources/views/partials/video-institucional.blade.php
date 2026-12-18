@@ -101,22 +101,36 @@
             var errorFondo = '';
             setInterval(dibujarFondo, 100); // unas 10 veces por segundo, muy liviano
 
-            // Diagnóstico para pantallas: solo aparece si la dirección lleva ?debug=1
-            if (location.search.indexOf('debug=1') !== -1) {
-                var info = document.createElement('div');
-                info.style.cssText = 'position:absolute;left:0;bottom:0;right:0;z-index:5;padding:4px 6px;' +
-                    'font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.75);word-break:break-all;';
-                fondo.parentNode.appendChild(info);
+            // Diagnóstico: aparece solo si el fondo desenfocado no logra dibujarse (pasados 10 s con videos),
+            // o siempre si la dirección lleva ?debug=1. Si el fondo se dibuja bien, no se ve nada.
+            var info = null;
+            var inicioPagina = new Date().getTime();
+            var forzarDiag = location.search.indexOf('debug=1') !== -1;
+            {
                 setInterval(function() {
                     var pixel = 'n/d';
+                    var alfa = -1;
                     try {
                         var d = ctx.getImageData(Math.floor(fondo.width / 2), Math.floor(fondo.height / 2), 1, 1).data;
                         pixel = d[0] + ',' + d[1] + ',' + d[2] + ',' + d[3];
+                        alfa = d[3];
                     } catch (e) {
                         pixel = 'error ' + e.message;
                     }
+                    var fallo = lista.length > 0 && alfa <= 0 && (new Date().getTime() - inicioPagina) > 10000;
+                    if (!forzarDiag && !fallo) {
+                        if (info) info.style.display = 'none';
+                        return;
+                    }
+                    if (!info) {
+                        info = document.createElement('div');
+                        info.style.cssText = 'position:absolute;left:0;bottom:0;right:0;z-index:5;padding:4px 6px;' +
+                            'font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.75);word-break:break-all;';
+                        fondo.parentNode.appendChild(info);
+                    }
+                    info.style.display = 'block';
                     var filtro = (window.CSS && CSS.supports) ? CSS.supports('filter', 'blur(1px)') : 'sin CSS.supports';
-                    info.textContent = 'filtro=' + filtro +
+                    info.textContent = 'FONDO NO DIBUJA | filtro=' + filtro +
                         ' | video=' + video.videoWidth + 'x' + video.videoHeight + ' ready=' + video.readyState +
                         ' | canvas=' + fondo.width + 'x' + fondo.height + ' vis=' + fondo.style.visibility +
                         ' | pixel=' + pixel + ' | error=' + (errorFondo || 'ninguno') +
