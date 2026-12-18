@@ -29,6 +29,25 @@
         pointer-events: none;
     }
 
+    /* Respaldo para TV que no dejan copiar el video a un canvas (p. ej. LG webOS): degradado con el logo difuminado. */
+    .video-panel.fondo-estatico {
+        background: radial-gradient(circle at 50% 50%, var(--primario, #5B6BB1) 0%, var(--primario-oscuro, #46528C) 100%);
+    }
+
+    .video-panel.fondo-estatico canvas {
+        display: none;
+    }
+
+    .video-panel.fondo-estatico::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('{{ asset('imagenes/logo.png') }}') center / 45% no-repeat;
+        filter: blur(18px);
+        opacity: 0.35;
+        transform: scale(1.3);
+    }
+
     .video-panel .video-vacio {
         position: absolute;
         inset: 0;
@@ -94,49 +113,27 @@
                     var escala = Math.max(cw / vw, ch / vh);
                     var w = vw * escala, h = vh * escala;
                     ctx.drawImage(video, (cw - w) / 2, (ch - h) / 2, w, h);
-                } catch (e) {
-                    errorFondo = (e && e.message) ? e.message : String(e);
-                }
+                } catch (e) {}
             }
-            var errorFondo = '';
             setInterval(dibujarFondo, 100); // unas 10 veces por segundo, muy liviano
 
-            // Diagnóstico: aparece solo si el fondo desenfocado no logra dibujarse (pasados 10 s con videos),
-            // o siempre si la dirección lleva ?debug=1. Si el fondo se dibuja bien, no se ve nada.
-            var info = null;
+            // Respaldo: si el navegador (p. ej. TV LG webOS) no deja copiar el video y el canvas sigue vacío
+            // pasados 10 s con videos, se usa el fondo estático. Si el canvas se dibuja, se quita el respaldo.
             var inicioPagina = new Date().getTime();
-            var forzarDiag = location.search.indexOf('debug=1') !== -1;
-            {
-                setInterval(function() {
-                    var pixel = 'n/d';
-                    var alfa = -1;
-                    try {
-                        var d = ctx.getImageData(Math.floor(fondo.width / 2), Math.floor(fondo.height / 2), 1, 1).data;
-                        pixel = d[0] + ',' + d[1] + ',' + d[2] + ',' + d[3];
-                        alfa = d[3];
-                    } catch (e) {
-                        pixel = 'error ' + e.message;
-                    }
-                    var fallo = lista.length > 0 && alfa <= 0 && (new Date().getTime() - inicioPagina) > 10000;
-                    if (!forzarDiag && !fallo) {
-                        if (info) info.style.display = 'none';
-                        return;
-                    }
-                    if (!info) {
-                        info = document.createElement('div');
-                        info.style.cssText = 'position:absolute;left:0;bottom:0;right:0;z-index:5;padding:4px 6px;' +
-                            'font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.75);word-break:break-all;';
-                        fondo.parentNode.appendChild(info);
-                    }
-                    info.style.display = 'block';
-                    var filtro = (window.CSS && CSS.supports) ? CSS.supports('filter', 'blur(1px)') : 'sin CSS.supports';
-                    info.textContent = 'FONDO NO DIBUJA | filtro=' + filtro +
-                        ' | video=' + video.videoWidth + 'x' + video.videoHeight + ' ready=' + video.readyState +
-                        ' | canvas=' + fondo.width + 'x' + fondo.height + ' vis=' + fondo.style.visibility +
-                        ' | pixel=' + pixel + ' | error=' + (errorFondo || 'ninguno') +
-                        ' | ' + navigator.userAgent;
-                }, 1000);
-            }
+            setInterval(function() {
+                var alfa = -1;
+                try {
+                    alfa = ctx.getImageData(Math.floor(fondo.width / 2), Math.floor(fondo.height / 2), 1, 1).data[3];
+                } catch (e) {}
+                var sinDibujo = lista.length > 0 && alfa <= 0 && (new Date().getTime() - inicioPagina) > 10000;
+                var panel = fondo.parentNode;
+                var tiene = panel.className.indexOf('fondo-estatico') !== -1;
+                if (sinDibujo && !tiene) {
+                    panel.className += ' fondo-estatico';
+                } else if (!sinDibujo && alfa > 0 && tiene) {
+                    panel.className = panel.className.replace(' fondo-estatico', '');
+                }
+            }, 2000);
 
             // Un solo video: se repite solo (loop). Varios: pasan en orden y el último vuelve al primero.
             function ajustarLoop() {
