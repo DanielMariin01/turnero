@@ -94,9 +94,35 @@
                     var escala = Math.max(cw / vw, ch / vh);
                     var w = vw * escala, h = vh * escala;
                     ctx.drawImage(video, (cw - w) / 2, (ch - h) / 2, w, h);
-                } catch (e) {}
+                } catch (e) {
+                    errorFondo = (e && e.message) ? e.message : String(e);
+                }
             }
+            var errorFondo = '';
             setInterval(dibujarFondo, 100); // unas 10 veces por segundo, muy liviano
+
+            // Diagnóstico para pantallas: solo aparece si la dirección lleva ?debug=1
+            if (location.search.indexOf('debug=1') !== -1) {
+                var info = document.createElement('div');
+                info.style.cssText = 'position:absolute;left:0;bottom:0;right:0;z-index:5;padding:4px 6px;' +
+                    'font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.75);word-break:break-all;';
+                fondo.parentNode.appendChild(info);
+                setInterval(function() {
+                    var pixel = 'n/d';
+                    try {
+                        var d = ctx.getImageData(Math.floor(fondo.width / 2), Math.floor(fondo.height / 2), 1, 1).data;
+                        pixel = d[0] + ',' + d[1] + ',' + d[2] + ',' + d[3];
+                    } catch (e) {
+                        pixel = 'error ' + e.message;
+                    }
+                    var filtro = (window.CSS && CSS.supports) ? CSS.supports('filter', 'blur(1px)') : 'sin CSS.supports';
+                    info.textContent = 'filtro=' + filtro +
+                        ' | video=' + video.videoWidth + 'x' + video.videoHeight + ' ready=' + video.readyState +
+                        ' | canvas=' + fondo.width + 'x' + fondo.height + ' vis=' + fondo.style.visibility +
+                        ' | pixel=' + pixel + ' | error=' + (errorFondo || 'ninguno') +
+                        ' | ' + navigator.userAgent;
+                }, 1000);
+            }
 
             // Un solo video: se repite solo (loop). Varios: pasan en orden y el último vuelve al primero.
             function ajustarLoop() {
