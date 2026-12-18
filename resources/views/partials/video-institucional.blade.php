@@ -83,7 +83,7 @@
             }
 
             function siguiente() {
-                if (lista.length === 1) {
+                if (lista.length === 1 && !video.error) {
                     video.currentTime = 0;
                     video.play().catch(function() {});
                     return;
@@ -127,14 +127,37 @@
                 xhr.send();
             }
 
-            // Vigilante: si el video quedó pausado o terminado por cualquier motivo, lo vuelve a arrancar.
+            // Vigilante: si el video quedó pausado, terminado, con error o congelado, lo vuelve a arrancar.
+            // Si tras 3 intentos sigue sin avanzar, recarga la página (cubre fallos del decodificador del navegador).
+            var ultimoTiempo = -1;
+            var sinAvance = 0;
+            var reintentos = 0;
             setInterval(function() {
                 if (!lista.length) return;
                 if (video.ended) {
                     siguiente();
-                } else if (video.paused && video.src) {
+                    return;
+                }
+                var avanzo = video.currentTime !== ultimoTiempo;
+                ultimoTiempo = video.currentTime;
+                if (!video.paused && avanzo && !video.error) {
+                    sinAvance = 0;
+                    reintentos = 0;
+                    return;
+                }
+                if (video.paused && video.src && !video.error) {
                     video.muted = true;
                     video.play().catch(function() {});
+                }
+                sinAvance++;
+                if (sinAvance >= 4) { // ~20 segundos sin avanzar
+                    sinAvance = 0;
+                    reintentos++;
+                    if (reintentos >= 3) {
+                        location.reload();
+                        return;
+                    }
+                    reproducir(); // vuelve a pedir el archivo del video actual
                 }
             }, 5000);
 
