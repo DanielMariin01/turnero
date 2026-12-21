@@ -46,6 +46,8 @@ public static function form(Form $form): Form
                 ->schema([
                     Forms\Components\TextInput::make('name')
                         ->label('Nombre completo')
+                        ->extraInputAttributes(['style' => 'text-transform: uppercase'])
+                        ->dehydrateStateUsing(fn (?string $state) => $state === null ? null : mb_strtoupper(trim($state), 'UTF-8'))
                         ->required()
                         ->maxLength(255),
 
@@ -131,6 +133,9 @@ public static function form(Form $form): Form
                 ->sortable(),
         
             ])
+            ->defaultSort('created_at', 'desc')
+            ->paginated([5, 10, 15, 'all'])
+            ->defaultPaginationPageOption(10)
             ->filters([
                 //
             ])
