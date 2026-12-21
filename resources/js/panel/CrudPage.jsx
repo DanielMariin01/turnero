@@ -20,6 +20,9 @@ export default function CrudPage({ recurso }) {
     const [borrar, setBorrar] = useState(null);
     const [enviando, setEnviando] = useState(false);
     const [fallo, setFallo] = useState('');
+    const [porPagina, setPorPagina] = useState(10); // 0 = todos (solo se pagina el listado de usuarios)
+    const [pagina, setPagina] = useState(1);
+    const paginar = recurso === 'usuarios';
 
     const url = `/panel/api/admin/recursos/${recurso}`;
 
@@ -45,6 +48,11 @@ export default function CrudPage({ recurso }) {
         if (!datos || !q) return datos ?? [];
         return datos.filter((f) => Object.values(f).some((v) => (Array.isArray(v) ? v.join(' ') : String(v ?? '')).toLowerCase().includes(q)));
     }, [datos, busqueda]);
+
+    // La búsqueda ya filtra todos los registros; al buscar o cambiar el tamaño se vuelve a la primera página.
+    const totalPaginas = paginar && porPagina > 0 ? Math.max(1, Math.ceil(visibles.length / porPagina)) : 1;
+    const paginaActual = Math.min(pagina, totalPaginas);
+    const filas = paginar && porPagina > 0 ? visibles.slice((paginaActual - 1) * porPagina, paginaActual * porPagina) : visibles;
 
     const abrir = (fila) => {
         const valores = {};
@@ -107,7 +115,14 @@ export default function CrudPage({ recurso }) {
             </EncabezadoPagina>
 
             <div className="mb-5 w-full sm:w-80">
-                <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar" />
+                <Buscador
+                    valor={busqueda}
+                    onCambio={(v) => {
+                        setBusqueda(v);
+                        setPagina(1);
+                    }}
+                    placeholder="Buscar"
+                />
             </div>
 
             {visibles.length === 0 ? (
@@ -128,7 +143,7 @@ export default function CrudPage({ recurso }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {visibles.map((f) => (
+                                {filas.map((f) => (
                                     <tr key={f.id} className="border-t border-gray-100 hover:bg-gray-50">
                                         {def.columnas.map((c) => (
                                             <td key={c.campo} className="px-4 py-3 text-tinta">
@@ -151,7 +166,7 @@ export default function CrudPage({ recurso }) {
 
                     {/* Móvil: tarjetas */}
                     <div className="space-y-3 sm:hidden">
-                        {visibles.map((f) => (
+                        {filas.map((f) => (
                             <article key={f.id} className="rounded-cabecera border-l-4 border-primario bg-white p-4 shadow-cabecera">
                                 <h3 className="text-lg font-bold text-tinta">{nombreFila(f)}</h3>
                                 <dl className="mt-2 space-y-1 text-submenu text-gray-600">
@@ -173,6 +188,41 @@ export default function CrudPage({ recurso }) {
                             </article>
                         ))}
                     </div>
+
+                    {paginar && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-cuerpo text-gray-600">
+                            <label className="flex items-center gap-2">
+                                Ver
+                                <select
+                                    value={porPagina}
+                                    onChange={(e) => {
+                                        setPorPagina(Number(e.target.value));
+                                        setPagina(1);
+                                    }}
+                                    className="rounded-md border-2 border-[#aab2d6] bg-white px-2 py-1 text-tinta focus:border-primario focus:outline-none"
+                                >
+                                    <option value={5}>5</option>
+                                    <option value={10}>10</option>
+                                    <option value={15}>15</option>
+                                    <option value={0}>Todos</option>
+                                </select>
+                                usuarios
+                            </label>
+                            {porPagina > 0 && totalPaginas > 1 && (
+                                <div className="flex items-center gap-2">
+                                    <Boton pequeno tono="borde" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)}>
+                                        Anterior
+                                    </Boton>
+                                    <span>
+                                        Página {paginaActual} de {totalPaginas}
+                                    </span>
+                                    <Boton pequeno tono="borde" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)}>
+                                        Siguiente
+                                    </Boton>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </>
             )}
 

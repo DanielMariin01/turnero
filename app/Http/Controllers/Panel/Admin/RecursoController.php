@@ -38,7 +38,7 @@ class RecursoController extends Controller
     {
         $d = $this->definicion($recurso);
 
-        $filas = $d['modelo']::query()->orderBy($d['orden'])->get()->map(fn ($m) => ['id' => $m->getKey()] + $d['fila']($m));
+        $filas = $d['modelo']::query()->orderBy($d['orden'], $d['sentido'] ?? 'asc')->get()->map(fn ($m) => ['id' => $m->getKey()] + $d['fila']($m));
 
         return response()->json(['data' => $filas, 'definicion' => $this->publica($d)]);
     }
@@ -112,7 +112,7 @@ class RecursoController extends Controller
         $areas = UsuarioResource::AREAS;
 
         return [
-            'modelo' => User::class, 'orden' => 'name', 'titulo' => 'Usuarios', 'singular' => 'usuario', 'icono' => 'group',
+            'modelo' => User::class, 'orden' => 'created_at', 'sentido' => 'desc', 'titulo' => 'Usuarios', 'singular' => 'usuario', 'icono' => 'group',
             'campos' => [
                 ['nombre' => 'name', 'etiqueta' => 'Nombre completo', 'tipo' => 'texto', 'requerido' => true],
                 ['nombre' => 'cedula', 'etiqueta' => 'Número de documento', 'tipo' => 'numero', 'requerido' => true],
@@ -144,7 +144,7 @@ class RecursoController extends Controller
                 'password_confirmation' => [$id ? 'nullable' : 'required'],
             ],
             'guardar' => function (User $u, array $d) {
-                $u->fill(['name' => $d['name'], 'cedula' => (string) $d['cedula'], 'area' => $d['area'], 'activo' => $d['activo'] ?? true]);
+                $u->fill(['name' => mb_strtoupper(trim($d['name']), 'UTF-8'), 'cedula' => (string) $d['cedula'], 'area' => $d['area'], 'activo' => $d['activo'] ?? true]);
                 if (! empty($d['password'])) {
                     $u->password = $d['password']; // el modelo la guarda cifrada
                 }
