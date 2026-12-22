@@ -65,12 +65,51 @@ export function Casillas({ etiqueta, opciones, valor = [], onCambio, error, requ
     );
 }
 
+/** Roles como tarjetas seleccionables (el valor enviado sigue siendo el id del rol). */
+export function TarjetasRol({ etiqueta, opciones, valor = [], onCambio, error, requerido }) {
+    const alternar = (id) => onCambio(valor.includes(id) ? valor.filter((v) => v !== id) : [...valor, id]);
+
+    return (
+        <fieldset>
+            <legend className="mb-1.5 flex w-full items-center justify-between text-cuerpo font-medium text-tinta">
+                <span>
+                    {etiqueta}
+                    {requerido && <span className="text-red-600"> *</span>}
+                </span>
+                <span className="text-submenu font-normal text-gray-500">
+                    {valor.length === 0 ? 'Ninguno seleccionado' : valor.length === 1 ? '1 seleccionado' : `${valor.length} seleccionados`}
+                </span>
+            </legend>
+            <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
+                {opciones.map((o) => {
+                    const activa = valor.includes(o.id);
+                    return (
+                        <button
+                            key={o.id}
+                            type="button"
+                            aria-pressed={activa}
+                            onClick={() => alternar(o.id)}
+                            className={`flex items-center justify-between gap-2 rounded-cabecera border-2 px-3 py-2.5 text-left text-cuerpo font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primario ${activa ? 'border-primario bg-[#EEF0F9] text-primario shadow-cabecera' : 'border-[#aab2d6] bg-white text-tinta hover:bg-[#EEF0F9]'}`}
+                        >
+                            <span>{o.nombre}</span>
+                            <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 ${activa ? 'border-primario bg-primario text-white' : 'border-[#aab2d6]'}`}>
+                                {activa && <Icono nombre="check" tamano={12} />}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+            {error && <span className="mt-1 block text-submenu text-red-600">{error}</span>}
+        </fieldset>
+    );
+}
+
 /** Campo de la definición que manda el servidor (texto, número, contraseña, lista, varias opciones o sí/no). */
 export function CampoDinamico({ campo, valor, onCambio, error, creando }) {
     const requerido = campo.requerido || (campo.solo_crear_requerido && creando);
 
     if (campo.tipo === 'booleano') return <Interruptor etiqueta={campo.etiqueta} valor={valor} onCambio={onCambio} />;
-    if (campo.tipo === 'multiselect') return <Casillas etiqueta={campo.etiqueta} opciones={campo.opciones} valor={valor} onCambio={onCambio} error={error} requerido={requerido} />;
+    if (campo.tipo === 'multiselect') return <TarjetasRol etiqueta={campo.etiqueta} opciones={campo.opciones} valor={valor} onCambio={onCambio} error={error} requerido={requerido} />;
     if (campo.tipo === 'select') {
         return (
             <div>

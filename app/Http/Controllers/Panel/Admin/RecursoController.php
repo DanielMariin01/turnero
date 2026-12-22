@@ -29,6 +29,21 @@ class RecursoController extends Controller
         'consulta_externa' => 'Consulta externa',
     ];
 
+    /** Nombre que se muestra de cada rol; el valor guardado y usado en permisos no cambia. */
+    private const ETIQUETAS_ROL = [
+        'admin' => 'Administrador',
+        'medico' => 'Médico consulta externa',
+        'admisiones_consultaExterna' => 'Admisiones consulta externa',
+        'medico_urgencias' => 'Médico triage',
+        'admisiones_urgencias' => 'Admisiones urgencias',
+        'admisiones_oncologia' => 'Admisiones oncología',
+    ];
+
+    private static function etiquetaRol(string $rol): string
+    {
+        return self::ETIQUETAS_ROL[$rol] ?? ucfirst(str_replace('_', ' ', $rol));
+    }
+
     public static function recurso(string $nombre): ?string
     {
         return ['usuarios' => UsuarioResource::class, 'modulos' => ModuloResource::class, 'consultorios' => ConsultorioResource::class][$nombre] ?? null;
@@ -118,7 +133,7 @@ class RecursoController extends Controller
                 ['nombre' => 'cedula', 'etiqueta' => 'Número de documento', 'tipo' => 'numero', 'requerido' => true],
                 ['nombre' => 'area', 'etiqueta' => 'Área', 'tipo' => 'select', 'requerido' => true, 'opciones' => $this->opciones($areas)],
                 ['nombre' => 'roles', 'etiqueta' => 'Rol', 'tipo' => 'multiselect', 'requerido' => true,
-                    'opciones' => Role::orderBy('name')->pluck('name')->map(fn ($n) => ['id' => $n, 'nombre' => $n])->all()],
+                    'opciones' => Role::orderBy('name')->pluck('name')->map(fn ($n) => ['id' => $n, 'nombre' => self::etiquetaRol($n)])->all()],
                 ['nombre' => 'activo', 'etiqueta' => 'Activo', 'tipo' => 'booleano', 'defecto' => true],
                 ['nombre' => 'password', 'etiqueta' => 'Contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true],
                 ['nombre' => 'password_confirmation', 'etiqueta' => 'Confirmar contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true],
@@ -130,7 +145,7 @@ class RecursoController extends Controller
             ],
             'fila' => fn (User $u) => [
                 'name' => $u->name, 'cedula' => $u->cedula, 'area' => $u->area, 'area_texto' => $areas[$u->area] ?? $u->area,
-                'roles' => $u->roles->pluck('name')->all(), 'roles_texto' => $u->roles->pluck('name')->join(', '),
+                'roles' => $u->roles->pluck('name')->all(), 'roles_texto' => $u->roles->pluck('name')->map(fn ($n) => self::etiquetaRol($n))->join(', '),
                 'activo' => (bool) $u->activo, 'creado' => $u->created_at?->format('d/m/Y H:i'),
             ],
             'reglas' => fn (?int $id) => [
