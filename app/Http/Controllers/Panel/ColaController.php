@@ -69,6 +69,13 @@ class ColaController extends Controller
         }
         $consulta->orderBy($def['orden']);
         $this->soloMiConsultorio($panel, $fijo, $consulta);
+        // Consulta médica: el médico puede activar "Solo ver mi consultorio" (apagado por defecto; el administrador no tiene consultorio y ve todo).
+        $miConsultorio = $fijo && in_array($panel, ['consulta-medica-urgencias', 'consulta-medica-prepagada'], true)
+            ? ['id' => $fijo, 'nombre' => ConsultorioDeTrabajo::actual()?->nombre]
+            : null;
+        if ($miConsultorio && request()->boolean('solo_mio')) {
+            $consulta->where('fk_consultorio_consulta', $fijo);
+        }
 
         $fila = fn (Turno $t, bool $llamado = false) => [
             'id' => $t->id_turno,
@@ -113,6 +120,7 @@ class ColaController extends Controller
                 'etiqueta_hora' => $def['etiqueta_hora'],
                 'estado_campo' => $def['estado'],
                 'urgencias' => $def['urgencias'],
+                'mi_consultorio' => $miConsultorio,
                 'acciones' => collect($def['acciones'])->map(fn ($a) => [
                     'texto' => $a['texto'],
                     'icono' => $a['icono'],

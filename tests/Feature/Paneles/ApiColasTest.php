@@ -187,6 +187,30 @@ class ApiColasTest extends PruebaTurnos
         $this->assertNull($mio->refresh()->fk_consultorio_consulta);
     }
 
+    public function test_solo_ver_mi_consultorio_es_opcional_y_el_admin_ve_todo(): void
+    {
+        $uno = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 1');
+        $dos = $this->crearConsultorio('consulta_medica_urgencias', 'Consultorio 2');
+        $datos = ['motivo' => 'urgencias', 'estado_consulta_medica' => 'pendiente', 'contrato_nit' => '999', 'hora_ingreso_consulta_medica' => '08:00:00'];
+        $mio = $this->crearTurno($datos + ['fk_consultorio_consulta' => $uno]);
+        $this->crearTurno($datos + ['fk_consultorio_consulta' => $dos]);
+        $base = '/panel/api/colas/consulta-medica-urgencias/turnos';
+
+        $this->actingAs($this->usuarioConRol('medico_consulta_urgencias'));
+        $this->withSession(['consultorio_trabajo' => $uno]);
+
+        // Apagado (por defecto): ve toda la cola y sabe cuál consultorio eligió.
+        $r = $this->getJson($base)->assertOk()->assertJsonCount(2, 'data');
+        $this->assertSame('Consultorio 1', $r->json('definicion.mi_consultorio.nombre'));
+        // Encendido: solo los dirigidos a su consultorio.
+        $this->assertSame([$mio->id_turno], array_column($this->getJson("$base?solo_mio=1")->json('data'), 'id'));
+
+        // El administrador no tiene consultorio: ve todo y no recibe el interruptor.
+        $this->actingAs($this->usuarioConRol('admin'));
+        $r = $this->getJson("$base?solo_mio=1")->assertOk()->assertJsonCount(2, 'data');
+        $this->assertNull($r->json('definicion.mi_consultorio'));
+    }
+
     public function test_consulta_medica_prepagada_llama_con_consultorio(): void
     {
         $consultorio = $this->crearConsultorio('consulta_medica_urgencias');

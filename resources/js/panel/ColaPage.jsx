@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, mensajeDeError } from './api';
 import { conEsperaMinima, useSondeo } from './hooks';
-import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
+import { Interruptor } from './formularios';
+import { Boton, Buscador, Cargador, Dato, EncabezadoPagina, Etiqueta, Icono, Modal, Resumen, Selector, SinTurnos, formatoHora, horaActual, useAvisos } from './ui';
 
 /**
  * Pantalla genérica de cola de turnos: sirve a urgencias, consulta médica (urgencias y prepagada),
@@ -29,6 +30,7 @@ export default function ColaPage({ panel }) {
     const [cargando, setCargando] = useState(true);
     const [actualizado, setActualizado] = useState('');
     const [busqueda, setBusqueda] = useState('');
+    const [soloMio, setSoloMio] = useState(false); // "Solo ver mi consultorio" (consulta médica); arranca apagado
     const [modal, setModal] = useState(null); // { turno, accion }
     const [valor, setValor] = useState('');
     const [error, setError] = useState('');
@@ -40,7 +42,7 @@ export default function ColaPage({ panel }) {
 
     const cargar = useCallback(async () => {
         setCargando(true);
-        const r = await api(`${url}/turnos`);
+        const r = await api(`${url}/turnos${soloMio ? '?solo_mio=1' : ''}`);
         if (r.ok) {
             setTurnos(r.datos.data);
             setDef(r.datos.definicion);
@@ -50,10 +52,10 @@ export default function ColaPage({ panel }) {
             setFallo(mensajeDeError(r));
         }
         setCargando(false);
-    }, [url]);
+    }, [url, soloMio]);
 
     // Misma frecuencia que el panel de Filament de cada módulo.
-    useSondeo(cargar, (def?.sondeo ?? 60) * 1000, [url]);
+    useSondeo(cargar, (def?.sondeo ?? 60) * 1000, [url, soloMio]);
 
     const visibles = useMemo(() => {
         const q = busqueda.trim().toLowerCase();
@@ -122,8 +124,21 @@ export default function ColaPage({ panel }) {
                 {def.resumen_estados && <Resumen tono="verde" icono="campaign" titulo="Llamados" valor={contar('llamado', 'llamado_facturar', 'asignado') + turnos.filter((t) => t.llamado).length} />}
             </div>
 
-            <div className="mb-5 w-full sm:w-80">
-                <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente, documento o turno" />
+            <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="w-full sm:w-80">
+                    <Buscador valor={busqueda} onCambio={setBusqueda} placeholder="Buscar paciente, documento o turno" />
+                </div>
+                {def.mi_consultorio && (
+                    <div className="flex items-center gap-3">
+                        <Interruptor etiqueta="Solo ver mi consultorio" valor={soloMio} onCambio={setSoloMio} />
+                        {def.mi_consultorio.nombre && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF0F9] px-3 py-1 text-submenu font-semibold text-primario">
+                                <Icono nombre="meeting_room" tamano={14} />
+                                {def.mi_consultorio.nombre}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             {visibles.length === 0 ? (
