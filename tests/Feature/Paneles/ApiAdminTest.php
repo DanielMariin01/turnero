@@ -75,22 +75,34 @@ class ApiAdminTest extends PruebaTurnos
 
     public function test_crear_usuario_cifra_la_contrasena_y_asigna_roles(): void
     {
-        Role::findOrCreate('medico', 'web');
-
         $r = $this->postJson('/panel/api/admin/recursos/usuarios', [
-            'name' => 'Ana Torres', 'cedula' => '123456', 'area' => 'urgencias', 'roles' => ['medico'], 'activo' => true,
+            'name' => 'Ana Torres', 'cedula' => '123456', 'area' => 'urgencias', 'roles' => ['admin'], 'activo' => true,
             'password' => 'clave12345', 'password_confirmation' => 'clave12345',
         ])->assertStatus(201);
 
         $u = User::find($r->json('id'));
         $this->assertTrue(Hash::check('clave12345', $u->password));
-        $this->assertSame(['medico'], $u->roles->pluck('name')->all());
+        $this->assertSame(['admin'], $u->roles->pluck('name')->all());
         $this->assertSame('urgencias', $u->area);
+    }
+
+    public function test_crear_usuario_sin_rol_admin_no_pide_contrasena(): void
+    {
+        Role::findOrCreate('medico', 'web');
+
+        $r = $this->postJson('/panel/api/admin/recursos/usuarios', [
+            'name' => 'Luis Perez', 'cedula' => '654321', 'area' => 'urgencias', 'roles' => ['medico'], 'activo' => true,
+        ])->assertStatus(201);
+
+        $u = User::find($r->json('id'));
+        $this->assertNotEmpty($u->password);
+        $this->assertSame(['medico'], $u->roles->pluck('name')->all());
     }
 
     public function test_crear_usuario_valida_documento_unico_area_rol_y_contrasena(): void
     {
-        $this->postJson('/panel/api/admin/recursos/usuarios', [])->assertStatus(422)->assertJsonValidationErrors(['name', 'cedula', 'area', 'roles', 'password']);
+        $this->postJson('/panel/api/admin/recursos/usuarios', [])->assertStatus(422)->assertJsonValidationErrors(['name', 'cedula', 'area', 'roles']);
+        $this->postJson('/panel/api/admin/recursos/usuarios', ['roles' => ['admin']])->assertStatus(422)->assertJsonValidationErrors(['password']);
 
         $base = ['name' => 'X', 'cedula' => '1000', 'area' => 'urgencias', 'roles' => ['admin'], 'password' => 'clave12345', 'password_confirmation' => 'clave12345'];
         $this->postJson('/panel/api/admin/recursos/usuarios', $base)->assertStatus(422)->assertJsonValidationErrors(['cedula']); // 1000 ya es del admin

@@ -4,6 +4,9 @@ import { CampoDinamico } from './formularios';
 import { useSondeo } from './hooks';
 import { Boton, Buscador, Cargador, EncabezadoPagina, Etiqueta, Icono, Modal, SinTurnos, useAvisos } from './ui';
 
+/** Un campo con `visible_si` solo se muestra cuando otro campo (lista) contiene el valor indicado. */
+const campoVisible = (c, valores) => !c.visible_si || (valores[c.visible_si.campo] ?? []).includes(c.visible_si.contiene);
+
 /**
  * Lista + formulario de un catálogo administrativo (usuarios, módulos, consultorios).
  * El servidor manda las columnas y los campos (ver RecursoController), así que una sola pantalla sirve a los tres.
@@ -67,7 +70,9 @@ export default function CrudPage({ recurso }) {
     const guardar = async () => {
         setEnviando(true);
         setErrores({});
-        const r = await api(formulario.id ? `${url}/${formulario.id}` : url, { method: formulario.id ? 'PUT' : 'POST', body: formulario.valores });
+        const cuerpo = { ...formulario.valores };
+        def.campos.filter((c) => !campoVisible(c, cuerpo)).forEach((c) => delete cuerpo[c.nombre]); // lo oculto no se envía
+        const r = await api(formulario.id ? `${url}/${formulario.id}` : url, { method: formulario.id ? 'PUT' : 'POST', body: cuerpo });
         setEnviando(false);
 
         if (r.ok) {
@@ -229,7 +234,7 @@ export default function CrudPage({ recurso }) {
             {formulario && (
                 <Modal titulo={`${formulario.id ? 'Editar' : 'Nuevo'} ${def.singular}`} icono={formulario.id ? 'edit' : 'add'} ancho="desk:max-w-xl" onCerrar={() => setFormulario(null)}>
                     <div className="space-y-4">
-                        {def.campos.map((c) => (
+                        {def.campos.filter((c) => campoVisible(c, formulario.valores)).map((c) => (
                             <CampoDinamico
                                 key={c.nombre}
                                 campo={c}
@@ -239,7 +244,7 @@ export default function CrudPage({ recurso }) {
                                 onCambio={(v) => setFormulario({ ...formulario, valores: { ...formulario.valores, [c.nombre]: v } })}
                             />
                         ))}
-                        {formulario.id && def.campos.some((c) => c.tipo === 'password') && <p className="text-submenu text-gray-500">Deja la contraseña vacía para conservar la actual.</p>}
+                        {formulario.id && def.campos.some((c) => c.tipo === 'password' && campoVisible(c, formulario.valores)) && <p className="text-submenu text-gray-500">Deja la contraseña vacía para conservar la actual.</p>}
                     </div>
                     <div className="mt-6 flex justify-end gap-2">
                         <Boton tono="borde" onClick={() => setFormulario(null)}>

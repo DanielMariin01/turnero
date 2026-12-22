@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
@@ -135,8 +136,8 @@ class RecursoController extends Controller
                 ['nombre' => 'roles', 'etiqueta' => 'Rol', 'tipo' => 'multiselect', 'requerido' => true,
                     'opciones' => Role::orderBy('name')->pluck('name')->map(fn ($n) => ['id' => $n, 'nombre' => self::etiquetaRol($n)])->all()],
                 ['nombre' => 'activo', 'etiqueta' => 'Activo', 'tipo' => 'booleano', 'defecto' => true],
-                ['nombre' => 'password', 'etiqueta' => 'Contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true],
-                ['nombre' => 'password_confirmation', 'etiqueta' => 'Confirmar contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true],
+                ['nombre' => 'password', 'etiqueta' => 'Contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true, 'visible_si' => ['campo' => 'roles', 'contiene' => 'admin']],
+                ['nombre' => 'password_confirmation', 'etiqueta' => 'Confirmar contraseña', 'tipo' => 'password', 'solo_crear_requerido' => true, 'visible_si' => ['campo' => 'roles', 'contiene' => 'admin']],
             ],
             'columnas' => [
                 ['campo' => 'name', 'etiqueta' => 'Nombre'], ['campo' => 'cedula', 'etiqueta' => 'Documento'],
@@ -155,13 +156,22 @@ class RecursoController extends Controller
                 'roles' => ['required', 'array', 'min:1'],
                 'roles.*' => [Rule::exists('roles', 'name')],
                 'activo' => ['boolean'],
-                'password' => [$id ? 'nullable' : 'required', 'string', 'max:255', 'confirmed'],
-                'password_confirmation' => [$id ? 'nullable' : 'required'],
+                // Solo el rol admin usa contraseña; con otros roles no se pide.
+                'password' => in_array('admin', (array) request()->input('roles', []), true)
+                    ? [$id ? 'nullable' : 'required', 'string', 'max:255', 'confirmed']
+                    : ['nullable'],
+                'password_confirmation' => in_array('admin', (array) request()->input('roles', []), true)
+                    ? [$id ? 'nullable' : 'required']
+                    : ['nullable'],
             ],
             'guardar' => function (User $u, array $d) {
+                $nuevo = ! $u->exists;
+                $esAdmin = in_array('admin', $d['roles'], true);
                 $u->fill(['name' => mb_strtoupper(trim($d['name']), 'UTF-8'), 'cedula' => (string) $d['cedula'], 'area' => $d['area'], 'activo' => $d['activo'] ?? true]);
-                if (! empty($d['password'])) {
+                if ($esAdmin && ! empty($d['password'])) {
                     $u->password = $d['password']; // el modelo la guarda cifrada
+                } elseif ($nuevo) {
+                    $u->password = Str::random(40); // la columna no admite vacío; quien no es admin entra solo con su documento
                 }
                 $u->save();
                 $u->syncRoles($d['roles']);
