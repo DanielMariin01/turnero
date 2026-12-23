@@ -1045,7 +1045,7 @@ export default function UrgenciasPage() {
         const error = Boolean(erroresCampo[nombre]);
         const falta = mostrarFaltantes && Boolean(vacios[nombre]);
         const borde = falta
-            ? (campoActivo === nombre ? "border-red-600 ring-4 ring-red-600/30" : "border-red-600 campo-falta")
+            ? (campoActivo === nombre ? "border-amber-600 ring-4 ring-amber-600/30" : "border-amber-600 campo-falta")
             : campoActivo === nombre
                 ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
                 : error ? "border-red-600" : "border-primario/50";
@@ -1438,7 +1438,7 @@ export default function UrgenciasPage() {
                     </div>
 
 
-                    <p className={`mt-1 flex items-center gap-2 text-kiosco-nota font-bold ${problemas.length || (mostrarFaltantes && faltantes.length) ? "text-red-700" : "text-tinta"}`}>
+                    <p className={`mt-1 flex items-center gap-2 text-kiosco-nota font-bold ${problemas.length ? "text-red-700" : mostrarFaltantes && faltantes.length ? "text-amber-700" : "text-tinta"}`}>
                         {problemas.length === 0 && faltantes.length === 0 && <IconoEstado tipo="ok" className="h-6 w-6" />}
                         {problemas.length
                             ? problemas.join(" ")
