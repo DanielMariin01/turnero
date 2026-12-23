@@ -100,6 +100,7 @@ export default function UrgenciasPage() {
     const [mensajeEscaneo, setMensajeEscaneo] = useState('');
     const scanTimeoutRef = useRef(null);
     const [generando, setGenerando] = useState(false);
+    const [mostrarFaltantes, setMostrarFaltantes] = useState(false); // tras pulsar "Generar Turno", resalta lo que falta
     const [fechaDia, setFechaDia] = useState('');
     const [fechaMes, setFechaMes] = useState('');
     const [fechaAnio, setFechaAnio] = useState('');
@@ -481,6 +482,7 @@ export default function UrgenciasPage() {
     };
 
     const handleGuardar = async () => {
+        setMostrarFaltantes(true);
         if (!paciente.nombre.trim()) {
             Swal.fire({ title: "Campo requerido", text: "Por favor ingrese el nombre del paciente", icon: "warning", confirmButtonText: "Aceptar" });
             return;
@@ -702,6 +704,7 @@ export default function UrgenciasPage() {
         setAbiertoDia(false);
         setAbiertoAnio(false);
         setAbiertoSexo(false);
+        setMostrarFaltantes(false);
     };
     // Día y año: se escribe y la lista flota debajo, igual que el buscador de EPS.
     const SelectBuscador = ({ opciones, valor, placeholder, onSeleccionar, onFocusCampo, texto, setTexto, abierto, setAbierto, nombreCampo, alinear = "left" }) => {
@@ -1024,14 +1027,30 @@ export default function UrgenciasPage() {
         anio_nacimiento: fechaAnio,
         busqueda_contrato: contratoSeleccionado ? "seleccionado" : "",
     };
+    // Campos vacíos que se resaltan después de pulsar "Generar Turno" (solo cambia el aspecto, no la validación).
+    const vacios = {
+        tipo_documento: !paciente.tipo_documento,
+        numero_documento: !paciente.numero_documento,
+        confirmar_numero_documento: !confirmarNumeroDocumento,
+        nombre: !paciente.nombre.trim(),
+        apellido: !paciente.apellido.trim(),
+        dia_nacimiento: !fechaDia,
+        mes_nacimiento: !fechaMes,
+        anio_nacimiento: !fechaAnio,
+        sexo: !paciente.sexo,
+        busqueda_contrato: !contratoSeleccionado,
+    };
     const campoClase = (nombre) => {
         const lleno = Boolean(valoresCampo[nombre]);
         const error = Boolean(erroresCampo[nombre]);
-        const borde = campoActivo === nombre
-            ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
-            : error ? "border-red-600" : "border-primario/50";
+        const falta = mostrarFaltantes && Boolean(vacios[nombre]);
+        const borde = falta
+            ? (campoActivo === nombre ? "border-red-600 ring-4 ring-red-600/30" : "border-red-600 campo-falta")
+            : campoActivo === nombre
+                ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
+                : error ? "border-red-600" : "border-primario/50";
         const texto = lleno ? "font-bold text-primario-800" : "text-tinta";
-        return `w-full rounded-cabecera border-2 px-3 py-[clamp(0.5rem,1.1vh,0.9rem)] text-kiosco-cuerpo ${texto} bg-white focus:outline-none transition-all ${borde}`;
+        return `w-full rounded-cabecera border-2 px-3 py-[clamp(0.5rem,1.1vh,0.9rem)] text-kiosco-cuerpo ${texto} ${falta ? "bg-red-50" : "bg-white"} focus:outline-none transition-all ${borde}`;
     };
 
     const CAMPOS_CON_TECLADO = ["numero_documento", "confirmar_numero_documento", "nombre", "apellido", "busqueda_contrato", "dia_nacimiento", "anio_nacimiento"];
@@ -1419,7 +1438,7 @@ export default function UrgenciasPage() {
                     </div>
 
 
-                    <p className={`mt-1 flex items-center gap-2 text-kiosco-nota font-bold ${problemas.length ? "text-red-700" : "text-tinta"}`}>
+                    <p className={`mt-1 flex items-center gap-2 text-kiosco-nota font-bold ${problemas.length || (mostrarFaltantes && faltantes.length) ? "text-red-700" : "text-tinta"}`}>
                         {problemas.length === 0 && faltantes.length === 0 && <IconoEstado tipo="ok" className="h-6 w-6" />}
                         {problemas.length
                             ? problemas.join(" ")
