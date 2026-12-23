@@ -1045,7 +1045,7 @@ export default function UrgenciasPage() {
         const error = Boolean(erroresCampo[nombre]);
         const falta = mostrarFaltantes && Boolean(vacios[nombre]);
         const borde = falta
-            ? (campoActivo === nombre ? "border-amber-400 ring-4 ring-amber-400/25" : "border-amber-400 campo-falta")
+            ? (campoActivo === nombre ? "border-amber-500 ring-4 ring-amber-500/25" : "border-amber-500 campo-falta")
             : campoActivo === nombre
                 ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
                 : error ? "border-red-600" : "border-primario/50";
