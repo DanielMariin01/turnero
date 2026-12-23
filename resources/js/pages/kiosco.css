@@ -11,8 +11,7 @@
 /* Pantallas que no llevan la cabecera con logo y hora (formulario de urgencias). */
 .sin-cabecera-kiosco .cabecera-kiosco { display: none; }
 
-/* Campo obligatorio vacío tras pulsar "Generar Turno": sacudida corta y pulso del borde para ubicarlo rápido. */
-@keyframes campo-falta-sacudida { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-@keyframes campo-falta-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, .35); } }
-.campo-falta { animation: campo-falta-sacudida .5s ease-in-out 1, campo-falta-pulso 1.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .campo-falta { animation: none; box-shadow: 0 0 0 4px rgba(220, 38, 38, .35); } }
+/* Campo obligatorio vacío tras pulsar "Generar Turno": borde rojo fijo con un destello suave (dos veces) y un halo tenue que se queda. */
+@keyframes campo-falta-destello { 0%, 100% { box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); } 50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, .3); } }
+.campo-falta { box-shadow: 0 0 0 3px rgba(220, 38, 38, .15); animation: campo-falta-destello 1.2s ease-in-out 2; }
+@media (prefers-reduced-motion: reduce) { .campo-falta { animation: none; } }

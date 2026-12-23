@@ -1050,7 +1050,7 @@ export default function UrgenciasPage() {
                 ? (error ? "border-red-600 ring-4 ring-red-600/30" : "border-primario ring-4 ring-primario/30")
                 : error ? "border-red-600" : "border-primario/50";
         const texto = lleno ? "font-bold text-primario-800" : "text-tinta";
-        return `w-full rounded-cabecera border-2 px-3 py-[clamp(0.5rem,1.1vh,0.9rem)] text-kiosco-cuerpo ${texto} ${falta ? "bg-red-50" : "bg-white"} focus:outline-none transition-all ${borde}`;
+        return `w-full rounded-cabecera border-2 px-3 py-[clamp(0.5rem,1.1vh,0.9rem)] text-kiosco-cuerpo ${texto} bg-white focus:outline-none transition-all ${borde}`;
     };
 
     const CAMPOS_CON_TECLADO = ["numero_documento", "confirmar_numero_documento", "nombre", "apellido", "busqueda_contrato", "dia_nacimiento", "anio_nacimiento"];
